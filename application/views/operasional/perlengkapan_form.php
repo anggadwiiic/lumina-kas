@@ -54,11 +54,11 @@
               </div>
               <div class="col-md-2 col-sm-4 mb-3">
                 <label class="form-control-label text-xs" for="plk-nilai-awal">Nilai Awal (Rp)</label>
-                <input type="number" step="1" min="0" name="nilai_awal" id="plk-nilai-awal" class="form-control form-control-sm" value="<?= $item ? (float) $item->nilai_awal : 0 ?>">
+                <input type="text" inputmode="numeric" name="nilai_awal" id="plk-nilai-awal" class="form-control form-control-sm text-right lumina-rupiah" value="<?= $item ? (float) $item->nilai_awal : 0 ?>">
               </div>
               <div class="col-md-2 col-sm-4 mb-3">
-                <label class="form-control-label text-xs" for="plk-stok-min">Batas Minimum</label>
-                <input type="number" step="0.01" min="0" name="stok_minimum" id="plk-stok-min" class="form-control form-control-sm" placeholder="Ikut default" value="<?= ($item && $item->stok_minimum !== NULL) ? (float) $item->stok_minimum : '' ?>">
+                <label class="form-control-label text-xs" for="plk-stok-min">Batas Minimum Stok</label>
+                <input type="number" step="0.01" min="0" name="stok_minimum" id="plk-stok-min" class="form-control form-control-sm" placeholder="Kosong = ikut default" value="<?= ($item && $item->stok_minimum !== NULL) ? (float) $item->stok_minimum : '' ?>">
               </div>
               <div class="col-md-2 col-sm-4 mb-3">
                 <label class="form-control-label text-xs" for="plk-satuan">Satuan</label>
@@ -74,7 +74,7 @@
               <small style="color: #475569;">Tip: Jika mengisi Qty Awal di atas 0, pastikan nominal saldo akun stok di menu Saldo Awal juga sesuai.</small>
               <div class="d-flex align-items-center" style="gap: 0.75rem;">
                 <label class="mb-0 text-sm">
-                  <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Aktif
+                  <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Aktif (tampilkan di pilihan Input Transaksi)
                 </label>
                 <button type="submit" class="btn btn-primary btn-sm">Simpan Perlengkapan</button>
                 <a href="<?= site_url('Perlengkapan') ?>" class="btn btn-outline-secondary btn-sm">Batal</a>

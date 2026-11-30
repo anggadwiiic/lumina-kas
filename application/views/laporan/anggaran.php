@@ -97,7 +97,13 @@ $nama_bulan = array(
                               <a href="<?= site_url('Laporan/anggaran_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">Ubah</a>
                             <?php endif; ?>
                             <?php if (rbac_can('anggaran', 'hapus')): ?>
-                              <form method="post" action="<?= site_url('Laporan/hapus_anggaran') ?>" class="d-inline form-hapus-ang">
+                              <form method="post" action="<?= site_url('Laporan/hapus_anggaran') ?>" class="d-inline"
+                                    data-confirm-variant="danger"
+                                    data-confirm-title="Hapus baris anggaran ini?"
+                                    data-confirm-message="Data anggaran yang dihapus tidak dapat dikembalikan."
+                                    data-cancel-text="Batal"
+                                    data-confirm-text="Ya, Hapus"
+                                    data-loading-text="Menghapus...">
                                 <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                                 <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
@@ -114,16 +120,4 @@ $nama_bulan = array(
           <?php endif; ?>
         </div>
       </div>
-
-      <script>
-        (function() {
-          document.querySelectorAll('.form-hapus-ang').forEach(function(frm) {
-            frm.addEventListener('submit', function(e) {
-              if (!window.confirm('Yakin ingin menghapus baris anggaran ini? Data tidak dapat dikembalikan setelah dihapus.')) {
-                e.preventDefault();
-              }
-            });
-          });
-        })();
-      </script>
     </div>

@@ -44,10 +44,10 @@
                           <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                           <input type="hidden" name="akun_id" value="<?= (int) $r['akun_id'] ?>">
                           <div class="col-5">
-                            <input type="number" step="1" min="0" name="debet" class="form-control form-control-sm text-right" value="<?= (float) $r['debet'] ?>" aria-label="Debet <?= html_escape($r['kode_akun']) ?>">
+                            <input type="text" inputmode="numeric" name="debet" class="form-control form-control-sm text-right lumina-rupiah" value="<?= (float) $r['debet'] ?>" aria-label="Debet <?= html_escape($r['kode_akun']) ?>">
                           </div>
                           <div class="col-5">
-                            <input type="number" step="1" min="0" name="kredit" class="form-control form-control-sm text-right" value="<?= (float) $r['kredit'] ?>" aria-label="Kredit <?= html_escape($r['kode_akun']) ?>">
+                            <input type="text" inputmode="numeric" name="kredit" class="form-control form-control-sm text-right lumina-rupiah" value="<?= (float) $r['kredit'] ?>" aria-label="Kredit <?= html_escape($r['kode_akun']) ?>">
                           </div>
                           <div class="col-2 no-print">
                             <button type="submit" class="btn btn-primary btn-sm btn-block">Simpan</button>
@@ -98,7 +98,7 @@
                           <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                           <input type="hidden" name="kode_bantu_id" value="<?= (int) $rb['kode_bantu_id'] ?>">
                           <div class="col-5">
-                            <input type="number" step="1" min="0" name="saldo_awal" class="form-control form-control-sm text-right" value="<?= (float) $rb['saldo_awal'] ?>" aria-label="Saldo awal <?= html_escape($rb['nama']) ?>">
+                            <input type="text" inputmode="numeric" name="saldo_awal" class="form-control form-control-sm text-right lumina-rupiah" value="<?= (float) $rb['saldo_awal'] ?>" aria-label="Saldo awal <?= html_escape($rb['nama']) ?>">
                           </div>
                           <div class="col-5">
                             <input type="date" name="jatuh_tempo" class="form-control form-control-sm" value="<?= html_escape((string) $rb['jatuh_tempo']) ?>" aria-label="Jatuh tempo <?= html_escape($rb['nama']) ?>">

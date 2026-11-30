@@ -39,7 +39,7 @@
                     <th>Pos Laporan</th>
                     <th>Grup</th>
                     <th>Status</th>
-                    <?php if (rbac_can('kode_akun', 'ubah')): ?>
+                    <?php if (rbac_can('kode_akun', 'ubah') || rbac_can('kode_akun', 'hapus')): ?>
                       <th class="no-print">Aksi</th>
                     <?php endif; ?>
                   </tr>
@@ -57,9 +57,27 @@
                           <?= (int) $r['aktif'] === 1 ? 'Aktif' : 'Nonaktif' ?>
                         </span>
                       </td>
-                      <?php if (rbac_can('kode_akun', 'ubah')): ?>
+                      <?php if (rbac_can('kode_akun', 'ubah') || rbac_can('kode_akun', 'hapus')): ?>
                         <td class="no-print">
-                          <a href="<?= site_url('Master/kode_akun_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">Ubah</a>
+                          <div class="d-inline-flex align-items-center" style="gap: 0.35rem;">
+                            <?php if (rbac_can('kode_akun', 'ubah')): ?>
+                              <a href="<?= site_url('Master/kode_akun_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">Ubah</a>
+                            <?php endif; ?>
+                            <?php if (rbac_can('kode_akun', 'hapus')): ?>
+                              <form method="post"
+                                action="<?= site_url('Master/hapus_akun/' . (int) $r['id']) ?>"
+                                class="d-inline lumina-submit-lock"
+                                data-confirm-variant="danger"
+                                data-confirm-title="Hapus Kode Akun?"
+                                data-confirm-message="Akun <?= html_escape($r['kode_akun'] . ' - ' . $r['nama_akun']) ?> akan dihapus permanen jika belum pernah dipakai pada transaksi atau jurnal."
+                                data-confirm-text="Ya, Hapus"
+                                data-cancel-text="Batal"
+                                data-loading-text="Menghapus...">
+                                <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                              </form>
+                            <?php endif; ?>
+                          </div>
                         </td>
                       <?php endif; ?>
                     </tr>

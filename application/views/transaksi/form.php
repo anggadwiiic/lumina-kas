@@ -1,119 +1,151 @@
+<?php
+// Kelompokkan 25 jenis transaksi ke dalam kategori agar mudah dicari dan dipahami
+$grup_jenis = array(
+	'Pendapatan & Piutang'       => array(),
+	'Biaya & Utang'              => array(),
+	'Perlengkapan & Aset Tetap'  => array(),
+	'Penyesuaian & Transfer Kas' => array(),
+	'Modal, Prive & Koreksi'     => array(),
+);
+
+foreach ($meta['jenis_transaksi'] as $jt) {
+	$u = (int) $jt['urutan'];
+	if ($u >= 1 && $u <= 3) {
+		$grup_jenis['Pendapatan & Piutang'][] = $jt;
+	} elseif ($u >= 4 && $u <= 7) {
+		$grup_jenis['Biaya & Utang'][] = $jt;
+	} elseif ($u >= 8 && $u <= 11) {
+		$grup_jenis['Perlengkapan & Aset Tetap'][] = $jt;
+	} elseif ($u >= 12 && $u <= 19) {
+		$grup_jenis['Penyesuaian & Transfer Kas'][] = $jt;
+	} else {
+		$grup_jenis['Modal, Prive & Koreksi'][] = $jt;
+	}
+}
+?>
     <div class="container-fluid mt--6">
       <div class="row">
         <div class="col-12">
           <div class="card mb-4">
-            <div class="card-header bg-white pb-2 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
-              <div>
-                <h2 class="h3 mb-1" style="color: #0f172a;">
-                  <?= $batal_trx ? 'Pembatalan Transaksi: ' . html_escape($batal_trx->id_transaksi) : 'Tambah Transaksi Baru' ?>
-                </h2>
-                <p class="text-sm mb-0" style="color: #475569;">
-                  Pilih jenis transaksi terlebih dahulu. Kolom isian akan menyesuaikan secara otomatis.
-                </p>
-              </div>
+            <div class="card-header bg-white pb-3 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
+              <h2 class="h3 mb-0" style="color: #0f172a;">
+                <?= $batal_trx ? 'Pembatalan Transaksi: ' . html_escape($batal_trx->id_transaksi) : 'Tambah Transaksi Baru' ?>
+              </h2>
               <a href="<?= site_url('Transaksi') ?>" class="btn btn-sm btn-outline-secondary">
                 <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Kembali ke Riwayat
               </a>
             </div>
             <div class="card-body">
               <div id="trx-alert" class="alert d-none mb-3" role="alert" aria-live="polite"></div>
-              <div id="trx-petunjuk" class="alert alert-info mb-3" role="status">
-                Pilih jenis transaksi untuk melihat petunjuk pengisian.
-              </div>
 
               <form id="form-transaksi">
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
 
-                <div class="form-row">
-                  <div class="col-md-3 col-sm-6 mb-3">
-                    <label class="form-control-label text-xs" for="trx-tanggal">Tanggal Transaksi</label>
-                    <input type="date" name="tanggal" id="trx-tanggal" class="form-control form-control-sm" value="<?= html_escape($periode['tgl_lap']) ?>" required>
-                  </div>
-                  <div class="col-md-5 col-sm-6 mb-3">
-                    <label class="form-control-label text-xs" for="trx-jenis">Jenis Transaksi</label>
-                    <select name="jenis_transaksi_id" id="trx-jenis" class="form-control form-control-sm" required>
-                      <option value="">-- Pilih Jenis Transaksi --</option>
-                      <?php foreach ($meta['jenis_transaksi'] as $jt): ?>
-                        <option value="<?= (int) $jt['id'] ?>"><?= (int) $jt['urutan'] ?>. <?= html_escape($jt['nama_jenis']) ?></option>
-                      <?php endforeach; ?>
-                    </select>
-                  </div>
-                  <div class="col-md-4 mb-3" id="wrap-nominal">
-                    <label class="form-control-label text-xs" for="trx-nominal">Nominal (Rp)</label>
-                    <input type="number" step="1" min="0" name="nominal" id="trx-nominal" class="form-control form-control-sm" placeholder="0">
-                  </div>
-                </div>
-
-                <div class="form-row">
-                  <div class="col-md-6 mb-3">
-                    <label class="form-control-label text-xs" for="trx-keterangan">Keterangan (atau Nama Aset jika beli aset)</label>
-                    <input type="text" name="keterangan" id="trx-keterangan" class="form-control form-control-sm" maxlength="255" placeholder="Contoh: Penerimaan Jasa Dokumentasi Event" required>
-                  </div>
-                  <div class="col-md-3 col-sm-6 mb-3">
-                    <label class="form-control-label text-xs" for="trx-bukti">No. Bukti (Opsional)</label>
-                    <input type="text" name="no_bukti" id="trx-bukti" class="form-control form-control-sm" maxlength="60" placeholder="Mis. INV-077">
-                  </div>
-                  <div class="col-md-3 col-sm-6 mb-3">
-                    <label class="form-control-label text-xs" for="trx-proyek">Proyek / Kegiatan (Opsional)</label>
-                    <select name="proyek_id" id="trx-proyek" class="form-control form-control-sm">
-                      <option value="">-- Tanpa Proyek --</option>
-                      <?php foreach ($meta['proyek_list'] as $pr): ?>
-                        <option value="<?= (int) $pr['id'] ?>"><?= html_escape($pr['nama_proyek']) ?></option>
-                      <?php endforeach; ?>
-                    </select>
+                <div class="lumina-form-step">
+                  <div class="lumina-step-title">1. Jenis, Tanggal &amp; Nominal</div>
+                  <div class="form-row">
+                    <div class="col-lg-6 col-md-12 mb-3">
+                      <label class="form-control-label text-xs" for="trx-jenis">Jenis Transaksi</label>
+                      <select name="jenis_transaksi_id" id="trx-jenis" class="form-control" data-searchable="true" data-placeholder="Ketik atau pilih jenis transaksi..." required>
+                        <option value="">Ketik atau pilih jenis transaksi...</option>
+                        <?php foreach ($grup_jenis as $nama_grup => $items): ?>
+                          <?php if ( ! empty($items)): ?>
+                            <optgroup label="<?= html_escape($nama_grup) ?>">
+                              <?php foreach ($items as $jt): ?>
+                                <option value="<?= (int) $jt['id'] ?>"><?= (int) $jt['urutan'] ?>. <?= html_escape($jt['nama_jenis']) ?></option>
+                              <?php endforeach; ?>
+                            </optgroup>
+                          <?php endif; ?>
+                        <?php endforeach; ?>
+                      </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3">
+                      <label class="form-control-label text-xs" for="trx-tanggal">Tanggal Transaksi</label>
+                      <input type="date" name="tanggal" id="trx-tanggal" class="form-control" value="<?= html_escape($periode['tgl_lap']) ?>" required>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mb-3" id="wrap-nominal">
+                      <label class="form-control-label text-xs" for="trx-nominal">Nominal (Rp)</label>
+                      <input type="text" inputmode="numeric" name="nominal" id="trx-nominal" class="form-control text-right font-weight-bold lumina-rupiah" placeholder="0">
+                    </div>
                   </div>
                 </div>
 
-                <div class="form-row">
-                  <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-kas-bank">
-                    <label class="form-control-label text-xs" for="trx-kas-bank">Kas / Bank</label>
-                    <select name="kas_bank" id="trx-kas-bank" class="form-control form-control-sm">
-                      <option value="">-- Pilih --</option>
-                      <option value="Kas">Kas</option>
-                      <option value="Bank">Bank</option>
-                    </select>
-                  </div>
+                <div class="lumina-form-step d-none" id="wrap-step-detail">
+                  <div class="lumina-step-title">2. Detail Akun, Pihak &amp; Rincian</div>
+                  <div class="form-row">
+                    <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-kas-bank">
+                      <label class="form-control-label text-xs" for="trx-kas-bank">Kas / Bank</label>
+                      <select name="kas_bank" id="trx-kas-bank" class="form-control">
+                        <option value="">Pilih Kas / Bank...</option>
+                        <option value="Kas">Kas</option>
+                        <option value="Bank">Bank</option>
+                      </select>
+                    </div>
 
-                  <div class="col-md-4 col-sm-6 mb-3 d-none" id="wrap-rek-bank">
-                    <label class="form-control-label text-xs" for="trx-rek-bank">Rekening Bank</label>
-                    <select name="rekening_bank_id" id="trx-rek-bank" class="form-control form-control-sm">
-                      <?php foreach ($meta['rekening_kas_bank'] as $rk): ?>
-                        <?php if ($rk['jenis'] === 'Bank'): ?>
-                          <option value="<?= (int) $rk['id'] ?>"><?= html_escape($rk['kode_akun'] . ' - ' . $rk['nama_akun'] . ($rk['keterangan'] ? ' (' . $rk['keterangan'] . ')' : '')) ?></option>
-                        <?php endif; ?>
-                      <?php endforeach; ?>
-                    </select>
-                  </div>
+                    <div class="col-md-4 col-sm-6 mb-3 d-none" id="wrap-rek-bank">
+                      <label class="form-control-label text-xs" for="trx-rek-bank">Rekening Bank</label>
+                      <select name="rekening_bank_id" id="trx-rek-bank" class="form-control">
+                        <?php foreach ($meta['rekening_kas_bank'] as $rk): ?>
+                          <?php if ($rk['jenis'] === 'Bank'): ?>
+                            <option value="<?= (int) $rk['id'] ?>"><?= html_escape($rk['kode_akun'] . ' - ' . $rk['nama_akun'] . ($rk['keterangan'] ? ' (' . $rk['keterangan'] . ')' : '')) ?></option>
+                          <?php endif; ?>
+                        <?php endforeach; ?>
+                      </select>
+                    </div>
 
-                  <div class="col-md-5 mb-3 d-none" id="wrap-rincian">
-                    <label class="form-control-label text-xs" for="trx-rincian" id="lbl-rincian">Rincian</label>
-                    <select name="rincian_id" id="trx-rincian" class="form-control form-control-sm"></select>
-                  </div>
+                    <div class="col-md-5 mb-3 d-none" id="wrap-rincian">
+                      <label class="form-control-label text-xs" for="trx-rincian" id="lbl-rincian">Rincian</label>
+                      <select name="rincian_id" id="trx-rincian" class="form-control" data-searchable="true"></select>
+                    </div>
 
-                  <div class="col-md-5 mb-3 d-none" id="wrap-lawan">
-                    <label class="form-control-label text-xs" for="trx-lawan" id="lbl-lawan">Akun Lawan / Tujuan</label>
-                    <select name="akun_lawan_id" id="trx-lawan" class="form-control form-control-sm"></select>
-                  </div>
+                    <div class="col-md-5 mb-3 d-none" id="wrap-lawan">
+                      <label class="form-control-label text-xs" for="trx-lawan" id="lbl-lawan">Akun Lawan / Tujuan</label>
+                      <select name="akun_lawan_id" id="trx-lawan" class="form-control" data-searchable="true"></select>
+                    </div>
 
-                  <div class="col-md-4 col-sm-6 mb-3 d-none" id="wrap-pihak">
-                    <label class="form-control-label text-xs" for="trx-pihak">Pihak (Pelanggan / Pemasok)</label>
-                    <select name="kode_bantu_id" id="trx-pihak" class="form-control form-control-sm"></select>
-                  </div>
+                    <div class="col-md-4 col-sm-6 mb-3 d-none" id="wrap-pihak">
+                      <label class="form-control-label text-xs" for="trx-pihak">Pihak (Pelanggan / Pemasok)</label>
+                      <select name="kode_bantu_id" id="trx-pihak" class="form-control" data-searchable="true"></select>
+                    </div>
 
-                  <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-qty">
-                    <label class="form-control-label text-xs" for="trx-qty">Jumlah (Unit)</label>
-                    <input type="number" step="0.01" min="0" name="jumlah_unit" id="trx-qty" class="form-control form-control-sm" placeholder="0">
-                    <small id="trx-stok-hint" class="d-block mt-1" style="color: #475569;"></small>
-                  </div>
+                    <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-qty">
+                      <label class="form-control-label text-xs" for="trx-qty">Jumlah (Unit)</label>
+                      <input type="number" step="0.01" min="0" name="jumlah_unit" id="trx-qty" class="form-control" placeholder="0">
+                      <small id="trx-stok-hint" class="d-block mt-1" style="color: #475569;"></small>
+                    </div>
 
-                  <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-tempo">
-                    <label class="form-control-label text-xs" for="trx-tempo">Jatuh Tempo</label>
-                    <input type="date" name="jatuh_tempo" id="trx-tempo" class="form-control form-control-sm">
-                  </div>
+                    <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-tempo">
+                      <label class="form-control-label text-xs" for="trx-tempo">Jatuh Tempo</label>
+                      <input type="date" name="jatuh_tempo" id="trx-tempo" class="form-control">
+                    </div>
 
-                  <div class="col-md-5 mb-3 d-none" id="wrap-ref">
-                    <label class="form-control-label text-xs" for="trx-ref" id="lbl-ref">Referensi</label>
-                    <select name="ref_id" id="trx-ref" class="form-control form-control-sm"></select>
+                    <div class="col-md-6 mb-3 d-none" id="wrap-ref">
+                      <label class="form-control-label text-xs" for="trx-ref" id="lbl-ref">Referensi</label>
+                      <select name="ref_id" id="trx-ref" class="form-control" data-searchable="true"></select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lumina-form-step">
+                  <div class="lumina-step-title">3. Keterangan &amp; Informasi Tambahan</div>
+                  <div class="form-row">
+                    <div class="col-md-6 mb-3">
+                      <label class="form-control-label text-xs" for="trx-keterangan">Keterangan (atau Nama Aset jika beli aset)</label>
+                      <input type="text" name="keterangan" id="trx-keterangan" class="form-control" maxlength="255" placeholder="Contoh: Penerimaan Jasa Dokumentasi Event" required>
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                      <label class="form-control-label text-xs" for="trx-bukti">No. Bukti (Opsional)</label>
+                      <input type="text" name="no_bukti" id="trx-bukti" class="form-control" maxlength="60" placeholder="Mis. INV-077">
+                    </div>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                      <label class="form-control-label text-xs" for="trx-proyek">Proyek / Kegiatan (Opsional)</label>
+                      <select name="proyek_id" id="trx-proyek" class="form-control">
+                        <option value="">Tanpa Proyek</option>
+                        <?php foreach ($meta['proyek_list'] as $pr): ?>
+                          <option value="<?= (int) $pr['id'] ?>"><?= html_escape($pr['nama_proyek']) ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                    </div>
                   </div>
                 </div>
 
@@ -127,7 +159,6 @@
                 <div class="d-flex flex-wrap align-items-center" style="gap: 0.5rem;">
                   <button type="submit" id="btn-simpan-trx" class="btn btn-primary btn-sm">Simpan Transaksi</button>
                   <button type="button" id="btn-reset-trx" class="btn btn-outline-secondary btn-sm">Reset Form</button>
-                  <a href="<?= site_url('Transaksi') ?>" class="btn btn-link btn-sm text-dark ml-auto">Batal &amp; Kembali</a>
                 </div>
               </form>
             </div>
@@ -136,7 +167,7 @@
       </div>
 
       <script>
-        (function() {
+        window.addEventListener('DOMContentLoaded', function() {
           var meta = <?= json_encode($meta) ?>;
           var batalTrx = <?= json_encode($batal_trx ? array('id' => (int) $batal_trx->id, 'kode' => $batal_trx->id_transaksi) : NULL) ?>;
           var jenisMap = {};
@@ -148,10 +179,12 @@
             }
           });
 
+          var perlengkapanList = Array.isArray(meta.perlengkapan) ? meta.perlengkapan : Object.values(meta.perlengkapan || {});
           var perlengkapanStats = {};
-          meta.perlengkapan.forEach(function(p) {
+          perlengkapanList.forEach(function(p) {
             perlengkapanStats[String(p.id)] = p;
           });
+          meta.perlengkapan = perlengkapanList;
 
           var formEl = document.getElementById('form-transaksi');
           if (!formEl) return;
@@ -165,7 +198,6 @@
           var pihakEl = document.getElementById('trx-pihak');
           var qtyEl = document.getElementById('trx-qty');
           var refEl = document.getElementById('trx-ref');
-          var petunjukEl = document.getElementById('trx-petunjuk');
           var stokHintEl = document.getElementById('trx-stok-hint');
           var alertEl = document.getElementById('trx-alert');
 
@@ -178,7 +210,7 @@
             selectEl.innerHTML = '';
             var opt0 = document.createElement('option');
             opt0.value = '';
-            opt0.textContent = placeholder || '-- Pilih --';
+            opt0.textContent = placeholder || 'Pilih...';
             selectEl.appendChild(opt0);
             options.forEach(function(o) {
               var opt = document.createElement('option');
@@ -189,6 +221,9 @@
               }
               selectEl.appendChild(opt);
             });
+            if (window.LuminaSelect) {
+              window.LuminaSelect.refresh(selectEl);
+            }
           }
 
           function formatRp(n) {
@@ -206,7 +241,7 @@
             if (rule.token_debet === '@BEBANITEM') {
               var qty = parseFloat(qtyEl.value || '0');
               if (qty > 0 && item.avg_cost > 0) {
-                nominalEl.value = Math.round(qty * item.avg_cost);
+                window.LuminaRupiah.setValue(nominalEl, Math.round(qty * item.avg_cost));
               }
             }
           }
@@ -214,8 +249,7 @@
           function applyRuleUI() {
             var rule = jenisMap[jenisEl.value];
             if (!rule) {
-              petunjukEl.textContent = 'Pilih jenis transaksi untuk melihat petunjuk pengisian.';
-              ['wrap-kas-bank', 'wrap-rek-bank', 'wrap-rincian', 'wrap-lawan', 'wrap-pihak', 'wrap-qty', 'wrap-tempo', 'wrap-ref'].forEach(function(id) {
+              ['wrap-step-detail', 'wrap-kas-bank', 'wrap-rek-bank', 'wrap-rincian', 'wrap-lawan', 'wrap-pihak', 'wrap-qty', 'wrap-tempo', 'wrap-ref'].forEach(function(id) {
                 toggle(id, false);
               });
               toggle('wrap-nominal', true);
@@ -223,28 +257,28 @@
               return;
             }
 
-            petunjukEl.textContent = rule.petunjuk || 'Lengkapi kolom yang muncul di bawah ini.';
-
             var isPakai = (rule.token_debet === '@BEBANITEM');
             var isBeli = (rule.token_debet === '@STOK');
             var isRev = (rule.token_debet === '@REV');
 
             toggle('wrap-nominal', !isRev);
             nominalEl.readOnly = isPakai;
-            if (isPakai) nominalEl.value = '';
+            if (isPakai) window.LuminaRupiah.setValue(nominalEl, '');
 
             var pakaiKb = String(rule.pakai_kas_bank) === '1';
             toggle('wrap-kas-bank', pakaiKb);
             if (!pakaiKb) {
               kasBankEl.value = '';
+              if (window.LuminaSelect) window.LuminaSelect.refresh(kasBankEl);
               toggle('wrap-rek-bank', false);
             } else {
               toggle('wrap-rek-bank', kasBankEl.value === 'Bank');
             }
 
-            var gr = rule.grup_rincian;
-            if (gr && gr !== 'NONE') {
+            var hasRincian = !!(rule.grup_rincian && rule.grup_rincian !== 'NONE');
+            if (hasRincian) {
               toggle('wrap-rincian', true);
+              var gr = rule.grup_rincian;
               var opts = [];
               if (gr === 'PEND') {
                 document.getElementById('lbl-rincian').textContent = 'Akun Pendapatan';
@@ -265,45 +299,48 @@
                 document.getElementById('lbl-rincian').textContent = 'Aset Tetap yang Dilepas';
                 opts = meta.aset_aktif.map(function(a) { return { value: a.id, label: a.kode_aset + ' - ' + a.nama_aset }; });
               }
-              fillSelect(rincianEl, opts);
+              fillSelect(rincianEl, opts, 'Ketik atau pilih ' + document.getElementById('lbl-rincian').textContent + '...');
             } else {
               toggle('wrap-rincian', false);
             }
 
-            var gl = rule.grup_akun_lawan;
-            if (gl && gl !== 'NONE') {
+            var hasLawan = !!(rule.grup_akun_lawan && rule.grup_akun_lawan !== 'NONE');
+            if (hasLawan) {
               toggle('wrap-lawan', true);
               var lopts = [];
-              if (gl === 'KB') {
+              if (rule.grup_akun_lawan === 'KB') {
                 document.getElementById('lbl-lawan').textContent = 'Rekening Tujuan';
                 lopts = meta.rekening_kas_bank.map(function(r) { return { value: r.akun_id, label: r.kode_akun + ' - ' + r.nama_akun }; });
               } else {
                 document.getElementById('lbl-lawan').textContent = 'Akun Kredit';
                 lopts = meta.akun_semua.map(function(a) { return { value: a.id, label: a.kode_akun + ' - ' + a.nama_akun }; });
               }
-              fillSelect(lawanEl, lopts);
+              fillSelect(lawanEl, lopts, 'Ketik atau pilih ' + document.getElementById('lbl-lawan').textContent + '...');
             } else {
               toggle('wrap-lawan', false);
             }
 
-            if (rule.pihak && rule.pihak !== '-') {
+            var hasPihak = !!(rule.pihak && rule.pihak !== '-');
+            if (hasPihak) {
               toggle('wrap-pihak', true);
               var popts = meta.pihak_list.filter(function(p) { return p.status === rule.pihak; })
                 .map(function(p) { return { value: p.id, label: p.kode_bantu + ' - ' + p.nama }; });
-              fillSelect(pihakEl, popts);
+              fillSelect(pihakEl, popts, 'Ketik atau pilih pelanggan/pemasok...');
             } else {
               toggle('wrap-pihak', false);
             }
 
-            toggle('wrap-tempo', rule.pihak !== '-' && rule.grup_ref === 'NONE');
-            toggle('wrap-qty', isBeli || isPakai);
+            var hasTempo = (hasPihak && rule.grup_ref === 'NONE');
+            var hasQty = (isBeli || isPakai);
+            toggle('wrap-tempo', hasTempo);
+            toggle('wrap-qty', hasQty);
 
-            var gref = rule.grup_ref;
-            if (gref && gref !== 'NONE') {
+            var hasRef = !!(rule.grup_ref && rule.grup_ref !== 'NONE');
+            if (hasRef) {
               toggle('wrap-ref', true);
               var ropts = [];
-              if (gref === 'FP' || gref === 'FU') {
-                var targetJenis = gref === 'FP' ? 'PIUTANG' : 'UTANG';
+              if (rule.grup_ref === 'FP' || rule.grup_ref === 'FU') {
+                var targetJenis = rule.grup_ref === 'FP' ? 'PIUTANG' : 'UTANG';
                 document.getElementById('lbl-ref').textContent = 'Ref Faktur (' + targetJenis + ')';
                 ropts = meta.faktur_terbuka.filter(function(f) { return f.jenis_faktur === targetJenis; })
                   .map(function(f) {
@@ -319,11 +356,13 @@
                   return { value: t.id, label: t.id_transaksi + ' (' + t.tanggal + ') - ' + t.keterangan };
                 });
               }
-              fillSelect(refEl, ropts);
+              fillSelect(refEl, ropts, 'Ketik atau pilih referensi...');
             } else {
               toggle('wrap-ref', false);
             }
 
+            // Tampilkan blok Langkah 2 hanya jika jenis transaksi ini membutuhkan kolom detail tambahan
+            toggle('wrap-step-detail', pakaiKb || hasRincian || hasLawan || hasPihak || hasTempo || hasQty || hasRef);
             updatePerlengkapanHint();
           }
 
@@ -339,11 +378,12 @@
           refEl.addEventListener('change', function() {
             var opt = refEl.options[refEl.selectedIndex];
             if (!opt) return;
-            if (opt.dataset.sisa && (!nominalEl.value || parseFloat(nominalEl.value) === 0)) {
-              nominalEl.value = Math.round(parseFloat(opt.dataset.sisa));
+            if (opt.dataset.sisa && window.LuminaRupiah.getValue(nominalEl) === 0) {
+              window.LuminaRupiah.setValue(nominalEl, Math.round(parseFloat(opt.dataset.sisa)));
             }
             if (opt.dataset.pihakId) {
               pihakEl.value = opt.dataset.pihakId;
+              if (window.LuminaSelect) window.LuminaSelect.refresh(pihakEl);
             }
           });
 
@@ -366,6 +406,12 @@
           if (resetTrxBtn) {
             resetTrxBtn.addEventListener('click', function() {
               formEl.reset();
+              jenisEl.value = '';
+              if (window.LuminaSelect) {
+                window.LuminaSelect.refresh(jenisEl);
+                window.LuminaSelect.refresh(kasBankEl);
+              }
+              window.LuminaRupiah.setValue(nominalEl, '');
               alertEl.className = 'alert d-none mb-3';
               document.getElementById('wrap-dup-confirm').classList.add('d-none');
               applyRuleUI();
@@ -374,19 +420,24 @@
 
           if (batalTrx && corJenisId) {
             jenisEl.value = corJenisId;
+            if (window.LuminaSelect) window.LuminaSelect.refresh(jenisEl);
             applyRuleUI();
             refEl.value = String(batalTrx.id);
+            if (window.LuminaSelect) window.LuminaSelect.refresh(refEl);
             document.getElementById('trx-keterangan').value = 'Pembatalan ' + batalTrx.kode;
             alertEl.className = 'alert alert-warning mb-3';
             alertEl.textContent = 'Mode pembatalan siap untuk transaksi ' + batalTrx.kode + '. Periksa kembali lalu klik Simpan Transaksi.';
           }
 
-          formEl.addEventListener('submit', function(e) {
-            e.preventDefault();
+          function kirimTransaksi(paksaGanda) {
             var submitBtn = document.getElementById('btn-simpan-trx');
             submitBtn.disabled = true;
             submitBtn.textContent = 'Menyimpan...';
             alertEl.className = 'alert d-none mb-3';
+
+            if (paksaGanda) {
+              document.getElementById('trx-konfirmasi-ganda').checked = true;
+            }
 
             var body = new URLSearchParams(new FormData(formEl));
             fetch('<?= site_url('Transaksi/simpan') ?>', {
@@ -398,14 +449,21 @@
               .then(function(res) {
                 if (res.ok) {
                   alertEl.className = 'alert alert-success mb-3';
-                  alertEl.textContent = 'Transaksi ' + res.id_transaksi + ' berhasil disimpan dan diposting ke Jurnal Umum. Mengalihkan ke riwayat...';
-                  setTimeout(function() { window.location.href = '<?= site_url('Transaksi') ?>'; }, 800);
+                  alertEl.textContent = 'Transaksi ' + res.id_transaksi + ' berhasil disimpan. Mengalihkan ke riwayat...';
+                  setTimeout(function() { window.location.href = '<?= site_url('Transaksi') ?>'; }, 700);
                 } else if (res.warnings && res.warnings.length > 0) {
-                  alertEl.className = 'alert alert-warning mb-3';
-                  alertEl.textContent = res.warnings.join(' ');
-                  document.getElementById('wrap-dup-confirm').classList.remove('d-none');
                   submitBtn.disabled = false;
                   submitBtn.textContent = 'Simpan Transaksi';
+                  window.LuminaConfirm.open({
+                    variant: 'warning',
+                    title: 'Transaksi Serupa Sudah Tercatat',
+                    message: res.warnings.join(' ') + ' Tetap simpan transaksi ini?',
+                    cancelText: 'Periksa Lagi',
+                    confirmText: 'Tetap Simpan',
+                    onConfirm: function() {
+                      kirimTransaksi(true);
+                    }
+                  });
                 } else {
                   alertEl.className = 'alert alert-danger mb-3';
                   alertEl.textContent = (res.errors || ['Gagal menyimpan transaksi.']).join(' | ');
@@ -419,7 +477,26 @@
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Simpan Transaksi';
               });
+          }
+
+          formEl.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var jenisOpt = jenisEl.options[jenisEl.selectedIndex];
+            var jenisLabel = (jenisOpt && jenisOpt.value) ? jenisOpt.textContent.trim() : '-';
+            var nominalVal = window.LuminaRupiah.getValue(nominalEl);
+            var ringkasMsg = jenisLabel + (nominalVal > 0 ? ' sebesar Rp ' + Math.round(nominalVal).toLocaleString('id-ID') : '');
+
+            window.LuminaConfirm.open({
+              variant: 'primary',
+              title: 'Simpan transaksi ini?',
+              message: ringkasMsg + '. Transaksi akan langsung dicatat ke Jurnal Umum.',
+              cancelText: 'Periksa Lagi',
+              confirmText: 'Ya, Simpan',
+              onConfirm: function() {
+                kirimTransaksi(false);
+              }
+            });
           });
-        })();
+        });
       </script>
     </div>

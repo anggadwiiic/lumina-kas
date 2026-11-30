@@ -67,7 +67,7 @@ $def_bulan = $item ? (int) $item->bulan : (int) date('n', strtotime($periode['tg
             <div class="form-row align-items-end">
               <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
                 <label class="form-control-label text-xs" for="ang-nilai">Nilai Anggaran (Rp)</label>
-                <input type="number" step="1" min="0" name="nilai_anggaran" id="ang-nilai" class="form-control form-control-sm" required placeholder="0" value="<?= $item ? (float) $item->nilai_anggaran : '' ?>">
+                <input type="text" inputmode="numeric" name="nilai_anggaran" id="ang-nilai" class="form-control form-control-sm text-right lumina-rupiah" required placeholder="0" value="<?= $item ? (float) $item->nilai_anggaran : '' ?>">
               </div>
               <div class="col-md-6 col-sm-6 mb-3 mb-md-0">
                 <label class="form-control-label text-xs" for="ang-ket">Keterangan (Opsional)</label>

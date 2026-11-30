@@ -47,7 +47,7 @@
                     <th class="text-right">Harga Rata-rata</th>
                     <th class="text-right">Nilai Stok</th>
                     <th>Status</th>
-                    <?php if (rbac_can('perlengkapan', 'ubah')): ?>
+                    <?php if (rbac_can('perlengkapan', 'ubah') || rbac_can('perlengkapan', 'hapus')): ?>
                       <th class="no-print">Aksi</th>
                     <?php endif; ?>
                   </tr>
@@ -87,9 +87,27 @@
                       <td class="text-right">Rp <?= number_format((float) $r['avg_cost'], 0, ',', '.') ?></td>
                       <td class="text-right font-weight-bold">Rp <?= number_format((float) $r['nilai_stok'], 0, ',', '.') ?></td>
                       <td><span class="badge <?= $badge_cls ?>"><?= html_escape($status_label) ?></span></td>
-                      <?php if (rbac_can('perlengkapan', 'ubah')): ?>
+                      <?php if (rbac_can('perlengkapan', 'ubah') || rbac_can('perlengkapan', 'hapus')): ?>
                         <td class="no-print">
-                          <a href="<?= site_url('Operasional/perlengkapan_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">Ubah</a>
+                          <div class="d-inline-flex align-items-center" style="gap: 0.35rem;">
+                            <?php if (rbac_can('perlengkapan', 'ubah')): ?>
+                              <a href="<?= site_url('Operasional/perlengkapan_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">Ubah</a>
+                            <?php endif; ?>
+                            <?php if (rbac_can('perlengkapan', 'hapus')): ?>
+                              <form method="post"
+                                action="<?= site_url('Operasional/hapus_perlengkapan/' . (int) $r['id']) ?>"
+                                class="d-inline lumina-submit-lock"
+                                data-confirm-variant="danger"
+                                data-confirm-title="Hapus Item Perlengkapan?"
+                                data-confirm-message="Item <?= html_escape($r['nama_perlengkapan']) ?> akan dihapus permanen jika belum pernah dipakai pada transaksi."
+                                data-confirm-text="Ya, Hapus"
+                                data-cancel-text="Batal"
+                                data-loading-text="Menghapus...">
+                                <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                              </form>
+                            <?php endif; ?>
+                          </div>
                         </td>
                       <?php endif; ?>
                     </tr>

@@ -18,9 +18,13 @@
   <link rel="stylesheet" href="<?= site_url('assets/assets/vendor/datatables.net-select-bs4/css/select.bootstrap4.min.css') ?>">
   <link rel="stylesheet" href="<?= site_url('assets/assets/vendor/animate.css/animate.min.css') ?>">
   <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedcolumns/3.3.3/css/fixedColumns.bootstrap4.min.css">
-  <link rel="stylesheet" href="<?= site_url('assets/assets/vendor/select2/dist/css/select2.min.css') ?>">
   <link rel="stylesheet" href="<?= site_url('assets/assets/css/argon.css?v=1.1.0') ?>" type="text/css">
   <style>
+    html,
+    body {
+      overflow-x: clip;
+    }
+
     body {
       color: #1e293b;
       background-color: #f4f6fa;
@@ -228,17 +232,36 @@
       transition: opacity 0.22s ease;
     }
 
+    /* Nonaktifkan transisi saat inisialisasi awal halaman agar sidebar collapsed tidak berkedip */
+    body.lumina-preload #sidenav-main.lumina-sidebar,
+    body.lumina-preload #sidenav-main + #panel,
+    body.lumina-preload .navbar-top,
+    body.lumina-preload .lumina-brand-text,
+    body.lumina-preload .lumina-sidebar-text,
+    body.lumina-preload .lumina-sidebar-heading {
+      transition: none !important;
+    }
+
     /* Header tetap menempel di atas (desktop & mobile) dengan shadow pemisah agar tombol menu selalu mudah dijangkau */
     .navbar-top {
-      position: sticky;
-      top: 0;
-      z-index: 1030;
+      position: fixed !important;
+      top: 0 !important;
+      right: 0 !important;
+      left: 0;
+      z-index: 1030 !important;
       background-color: #ffffff !important;
+      height: 64px;
       min-height: 64px;
-      padding-top: 0.5rem !important;
-      padding-bottom: 0.5rem !important;
+      padding: 0 1rem !important;
+      display: flex !important;
+      align-items: center !important;
       border-bottom: 1px solid #e2e8f0 !important;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #panel {
+      padding-top: 64px !important;
     }
 
     #lumina-sidebar-toggle {
@@ -265,8 +288,16 @@
         transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       }
 
+      .navbar-top {
+        left: 256px;
+      }
+
       body.lumina-sidebar-collapsed #sidenav-main.lumina-sidebar {
         width: 68px;
+      }
+
+      body.lumina-sidebar-collapsed .navbar-top {
+        left: 68px;
       }
 
       body.lumina-sidebar-collapsed #sidenav-main + #panel {
@@ -310,6 +341,12 @@
 
       #sidenav-main + #panel {
         margin-left: 0 !important;
+      }
+
+      .navbar-top {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
       }
 
       body.lumina-sidebar-mobile-open #sidenav-main.lumina-sidebar {
@@ -455,6 +492,507 @@
       font-weight: 600;
     }
 
+    /* Dropdown single-box modern (LuminaSelect) tanpa kotak search ganda */
+    .lumina-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .lumina-select-native {
+      position: absolute !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 100% !important;
+      height: 100% !important;
+      top: 0;
+      left: 0;
+      z-index: -1;
+    }
+
+    .lumina-select-control {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .lumina-select-input {
+      padding-right: 2.1rem !important;
+      background-color: #ffffff !important;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+
+    .lumina-select-wrap.is-searchable .lumina-select-input {
+      cursor: text;
+    }
+
+    .lumina-select-wrap.is-open .lumina-select-input {
+      border-color: #324cdd !important;
+      box-shadow: 0 0 0 2px rgba(50, 76, 221, 0.16);
+    }
+
+    .lumina-select-caret {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 2.2rem;
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 0.75rem;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .lumina-select-wrap.is-open .lumina-select-caret i {
+      transform: rotate(180deg);
+      color: #324cdd;
+    }
+
+    /* Dialog konfirmasi terpadu (LuminaConfirm) mengikuti anatomi visual cue, judul, deskripsi, dan 2 tombol aksi */
+    .lumina-confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      background-color: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .lumina-confirm-backdrop.is-open {
+      display: flex;
+    }
+
+    .lumina-confirm-dialog {
+      width: 100%;
+      max-width: 420px;
+      background-color: #ffffff;
+      border-radius: 16px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 22px 50px rgba(15, 23, 42, 0.22);
+      text-align: center;
+    }
+
+    .lumina-confirm-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 999px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lumina-confirm-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .lumina-confirm-dialog.is-danger .lumina-confirm-ring {
+      background-color: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.15);
+    }
+
+    .lumina-confirm-dialog.is-danger .lumina-confirm-badge {
+      background-color: rgba(239, 68, 68, 0.14);
+      color: #dc2626;
+    }
+
+    .lumina-confirm-dialog.is-primary .lumina-confirm-ring {
+      background-color: rgba(50, 76, 221, 0.08);
+      border: 1px solid rgba(50, 76, 221, 0.15);
+    }
+
+    .lumina-confirm-dialog.is-primary .lumina-confirm-badge {
+      background-color: rgba(50, 76, 221, 0.14);
+      color: #324cdd;
+    }
+
+    .lumina-confirm-dialog.is-warning .lumina-confirm-ring {
+      background-color: rgba(217, 119, 6, 0.09);
+      border: 1px solid rgba(217, 119, 6, 0.18);
+    }
+
+    .lumina-confirm-dialog.is-warning .lumina-confirm-badge {
+      background-color: rgba(217, 119, 6, 0.16);
+      color: #d97706;
+    }
+
+    .lumina-confirm-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 0.45rem;
+    }
+
+    .lumina-confirm-message {
+      font-size: 0.875rem;
+      color: #475569;
+      line-height: 1.5;
+      margin-bottom: 1.35rem;
+    }
+
+    .lumina-confirm-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .lumina-confirm-actions .btn {
+      flex: 1 1 0;
+      min-height: 42px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .lumina-select-menu {
+      position: fixed;
+      z-index: 2050;
+      background-color: #ffffff;
+      border: 1px solid #324cdd;
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 4px;
+      display: none;
+    }
+
+    .lumina-select-menu.is-open {
+      display: block;
+    }
+
+    .lumina-select-group {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      padding: 8px 10px 4px;
+      user-select: none;
+    }
+
+    .lumina-select-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      color: #1e293b;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .lumina-select-option:hover,
+    .lumina-select-option.is-highlighted {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .lumina-select-option.is-selected {
+      background-color: #eef2ff;
+      color: #283db8;
+      font-weight: 600;
+    }
+
+    .lumina-select-empty {
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #64748b;
+      text-align: center;
+    }
+
+    /* Toolbar pencarian & filter modern di atas setiap tabel */
+    .lumina-table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .lumina-table-search-box {
+      position: relative;
+      flex: 1 1 240px;
+      max-width: 340px;
+    }
+
+    .lumina-table-search-box i.fa-search {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 0.8rem;
+      pointer-events: none;
+    }
+
+    .lumina-table-search-input {
+      padding-left: 2.1rem !important;
+      padding-right: 2rem !important;
+    }
+
+    .lumina-table-clear {
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 4px 6px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .lumina-table-clear.is-visible {
+      display: inline-block;
+    }
+
+    .lumina-table-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .lumina-table-filter-wrap {
+      min-width: 175px;
+    }
+
+    .lumina-table-count {
+      font-size: 0.78rem;
+      color: #475569;
+      background-color: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .lumina-table-display {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .lumina-table-display-select {
+      min-width: 78px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #0f172a;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0 0.5rem;
+      cursor: pointer;
+    }
+
+    .lumina-table-pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+
+    .lumina-page-btns {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .lumina-page-btn {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 0.6rem;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .lumina-page-btn:hover:not(:disabled) {
+      border-color: #324cdd;
+      color: #324cdd;
+      background-color: #eef2ff;
+    }
+
+    .lumina-page-btn.is-active {
+      background-color: #324cdd;
+      border-color: #324cdd;
+      color: #ffffff;
+    }
+
+    .lumina-page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Badge status pill modern */
+    .badge {
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.38em 0.82em;
+      font-size: 0.72rem;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .badge-success {
+      background-color: #10b981;
+      color: #ffffff;
+    }
+
+    .badge-danger {
+      background-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .badge-warning {
+      background-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    .badge-primary {
+      background-color: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+
+    .badge-secondary {
+      background-color: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Tombol ikon mata & menu popup aksi tabel */
+    .lumina-action-eye-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background-color: transparent;
+      color: #324cdd;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .lumina-action-eye-btn:hover,
+    .lumina-action-eye-btn:focus {
+      background-color: #eef2ff;
+      border-color: #c7d2fe;
+      color: #1e3a8a;
+      outline: none;
+    }
+
+    .lumina-action-popover {
+      position: fixed;
+      z-index: 2060;
+      min-width: 176px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+      padding: 6px;
+      display: none;
+    }
+
+    .lumina-action-popover.is-open {
+      display: block;
+    }
+
+    .lumina-action-popover-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #1e293b;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      cursor: pointer;
+      text-decoration: none !important;
+      transition: background-color 0.12s ease;
+    }
+
+    .lumina-action-popover-item:hover {
+      background-color: #f8fafc;
+    }
+
+    .lumina-action-popover-item.is-danger {
+      color: #dc2626;
+    }
+
+    .lumina-action-popover-item.is-danger:hover {
+      background-color: #fef2f2;
+    }
+
+    .lumina-action-popover-item.is-success {
+      color: #059669;
+    }
+
+    .lumina-action-popover-item.is-success:hover {
+      background-color: #ecfdf5;
+    }
+
+    .lumina-form-step {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem 1rem 0.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .lumina-step-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #324cdd;
+      margin-bottom: 0.75rem;
+    }
+
     a:focus-visible,
     button:focus-visible,
     input:focus-visible,
@@ -466,11 +1004,84 @@
     }
 
     @media (max-width: 767.98px) {
-      .btn,
+      .btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem 0.9rem;
+        line-height: 1.25;
+      }
+
+      .btn-block {
+        display: flex;
+        width: 100%;
+      }
+
       .nav-link,
-      .form-control {
+      .form-control,
+      .lumina-select-input {
         min-height: 44px;
       }
+
+      .lumina-table-search-box {
+        max-width: 100%;
+      }
+
+      .card > .card-header.d-flex {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 0.75rem !important;
+        padding: 1rem 1rem 0.9rem !important;
+      }
+
+      .card > .card-header.d-flex > div:last-child {
+        width: 100%;
+      }
+
+      .card > .card-header .badge-primary {
+        white-space: normal;
+        text-align: left;
+        line-height: 1.35;
+      }
+    }
+
+    /* Batasi tinggi tabel agar scrollbar horizontal selalu terlihat dan header kolom tetap menempel saat scroll */
+    .table-responsive {
+      max-height: 68vh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .table-responsive::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .table-responsive::-webkit-scrollbar-track {
+      background-color: #f1f5f9;
+      border-radius: 999px;
+    }
+
+    .table-responsive::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    .table-responsive::-webkit-scrollbar-thumb:hover {
+      background-color: #94a3b8;
+    }
+
+    .table-responsive .table thead {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: #f6f9fc;
+    }
+
+    .table-responsive .table thead th {
+      background-color: #f6f9fc;
+      box-shadow: inset 0 -1px 0 #e2e8f0;
     }
 
     @media print {
@@ -487,6 +1098,16 @@
 
       #panel {
         margin-left: 0 !important;
+        padding-top: 0 !important;
+      }
+
+      .table-responsive {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+
+      .table-responsive .table thead {
+        position: static !important;
       }
 
       body {
@@ -501,4 +1122,12 @@
   </style>
 </head>
 
-<body>
+<body class="lumina-preload">
+  <script>
+    // Terapkan status sidebar tersimpan sebelum render pertama agar tidak berkedip saat pindah halaman
+    (function() {
+      if (window.innerWidth >= 1200 && localStorage.getItem('lumina_sidebar_state') === 'collapsed') {
+        document.body.classList.add('lumina-sidebar-collapsed');
+      }
+    })();
+  </script>

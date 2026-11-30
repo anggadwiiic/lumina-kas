@@ -31,7 +31,7 @@
                 </div>
                 <div class="col-md-3 col-sm-6 mb-3">
                   <label class="form-control-label text-xs" for="set-kap">Batas Kapitalisasi Aset (Rp)</label>
-                  <input type="number" step="1000" min="0" name="batas_kapitalisasi" id="set-kap" class="form-control form-control-sm" value="<?= (float) $p->batas_kapitalisasi ?>" required>
+                  <input type="text" inputmode="numeric" name="batas_kapitalisasi" id="set-kap" class="form-control form-control-sm text-right lumina-rupiah" value="<?= (float) $p->batas_kapitalisasi ?>" required>
                 </div>
                 <div class="col-md-2 col-sm-4 mb-3">
                   <label class="form-control-label text-xs" for="set-tempo">Peringatan Tempo (Hari)</label>

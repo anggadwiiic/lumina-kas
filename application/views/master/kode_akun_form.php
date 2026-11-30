@@ -50,13 +50,7 @@
 
             <div class="d-flex flex-wrap align-items-center mt-2" style="gap: 1rem;">
               <label class="mb-0 text-sm">
-                <input type="checkbox" name="pilihan_pendapatan" value="1" <?= ($item && (int) $item->pilihan_pendapatan === 1) ? 'checked' : '' ?>> Tampil di dropdown Pendapatan
-              </label>
-              <label class="mb-0 text-sm">
-                <input type="checkbox" name="pilihan_beban" value="1" <?= ($item && (int) $item->pilihan_beban === 1) ? 'checked' : '' ?>> Tampil di dropdown Beban
-              </label>
-              <label class="mb-0 text-sm">
-                <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Aktif
+                <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Aktif (tampilkan di pilihan Input Transaksi)
               </label>
               <div class="ml-auto d-flex" style="gap: 0.5rem;">
                 <button type="submit" class="btn btn-primary btn-sm">Simpan Akun</button>

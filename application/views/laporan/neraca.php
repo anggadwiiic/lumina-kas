@@ -12,6 +12,7 @@
             <div class="card-body">
               <div class="mb-3">
                 <span class="badge <?= $laporan['seimbang'] ? 'badge-success' : 'badge-danger' ?> px-3 py-2">
+                  <i class="fas <?= $laporan['seimbang'] ? 'fa-check-circle' : 'fa-exclamation-circle' ?>" aria-hidden="true"></i>
                   Status Neraca: <?= $laporan['seimbang'] ? 'SEIMBANG' : 'TIDAK SEIMBANG (Selisih Rp ' . number_format($laporan['selisih'], 0, ',', '.') . ')' ?>
                 </span>
               </div>

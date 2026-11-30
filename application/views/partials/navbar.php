@@ -52,7 +52,20 @@ $lumina_menu_groups = array(
 		),
 	),
 );
-$current_seg = strtolower((string) $this->uri->segment(1));
+$seg1 = strtolower((string) $this->uri->segment(1));
+$seg2 = strtolower((string) $this->uri->segment(2));
+$active_link = $seg1;
+if ($seg1 === '' || $seg1 === 'home') {
+	$active_link = 'dashboard';
+} elseif ($seg1 === 'operasional' && strpos($seg2, 'perlengkapan') === 0) {
+	$active_link = 'perlengkapan';
+} elseif ($seg1 === 'laporan' && strpos($seg2, 'anggaran') === 0) {
+	$active_link = 'anggaran';
+} elseif ($seg1 === 'master' && strpos($seg2, 'kode_akun') === 0) {
+	$active_link = 'kodeakun';
+} elseif ($seg1 === 'master' && strpos($seg2, 'kode_bantu') === 0) {
+	$active_link = 'kodebantu';
+}
 ?>
 <aside class="lumina-sidebar" id="sidenav-main" aria-label="Menu Samping">
   <div class="lumina-sidebar-header">
@@ -82,7 +95,7 @@ $current_seg = strtolower((string) $this->uri->segment(1));
         <div class="lumina-sidebar-heading"><?= html_escape($group['label']) ?></div>
         <ul class="lumina-sidebar-list">
           <?php foreach ($visible_items as $item): ?>
-            <?php $is_active = ($current_seg === strtolower($item['link'])) || (($current_seg === '' || $current_seg === 'home') && $item['link'] === 'Dashboard'); ?>
+            <?php $is_active = ($active_link === strtolower($item['link'])); ?>
             <li class="lumina-sidebar-item">
               <a class="lumina-sidebar-link <?= $is_active ? 'active' : '' ?>"
                  href="<?= site_url($item['link']) ?>"

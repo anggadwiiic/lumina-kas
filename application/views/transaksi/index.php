@@ -1,4 +1,11 @@
     <div class="container-fluid mt--6">
+      <?php if ($this->session->flashdata('lumina_ok')): ?>
+        <div class="alert alert-success" role="status"><?= html_escape($this->session->flashdata('lumina_ok')) ?></div>
+      <?php elseif ($this->session->flashdata('lumina_err')): ?>
+        <div class="alert alert-danger" role="alert"><?= html_escape($this->session->flashdata('lumina_err')) ?></div>
+      <?php endif; ?>
+      <div id="trx-list-alert" class="alert d-none mb-3" role="alert" aria-live="polite"></div>
+
       <div class="row">
         <div class="col-12">
           <div class="card mb-4">
@@ -31,6 +38,8 @@
                       <th>Bukti</th>
                       <th>Keterangan</th>
                       <th>Kas/Bank</th>
+                      <th>Kode Jurnal</th>
+                      <th>Ringkasan Jurnal (D / K)</th>
                       <th class="text-right">Nominal</th>
                       <th>Status</th>
                       <?php if (rbac_can('input_transaksi', 'tambah')): ?>
@@ -41,7 +50,7 @@
                   <tbody>
                     <?php if (empty($rows)): ?>
                       <tr>
-                        <td colspan="<?= rbac_can('input_transaksi', 'tambah') ? 9 : 8 ?>" class="text-center py-4" style="color: #475569;">
+                        <td colspan="<?= rbac_can('input_transaksi', 'tambah') ? 11 : 10 ?>" class="text-center py-4" style="color: #475569;">
                           Belum ada transaksi yang dicatat. Klik Tambah Transaksi untuk mencatat transaksi pertama.
                         </td>
                       </tr>
@@ -54,6 +63,8 @@
                         <td><?= html_escape($r['no_bukti'] ? $r['no_bukti'] : '-') ?></td>
                         <td><?= html_escape($r['keterangan']) ?></td>
                         <td><?= html_escape($r['kas_bank']) ?></td>
+                        <td><span class="badge badge-secondary"><?= html_escape($r['kode_jurnal']) ?></span></td>
+                        <td class="text-xs"><?= html_escape($r['ringkasan_jurnal']) ?></td>
                         <td class="text-right">Rp <?= number_format((float) $r['nominal_dicatat'], 0, ',', '.') ?></td>
                         <td>
                           <span class="badge <?= $r['status'] === 'OK' ? 'badge-success' : 'badge-danger' ?>">
@@ -63,11 +74,13 @@
                         <?php if (rbac_can('input_transaksi', 'tambah')): ?>
                           <td class="no-print">
                             <?php if ($r['status'] === 'OK' && $r['kode_jurnal'] !== 'COR'): ?>
-                              <a href="<?= site_url('Transaksi/tambah?batal=' . (int) $r['id']) ?>"
-                                 class="btn btn-sm btn-outline-danger"
-                                 onclick="return window.confirm('Buka halaman pembatalan untuk transaksi <?= html_escape($r['id_transaksi']) ?>?');">
+                              <button type="button"
+                                      class="btn btn-sm btn-outline-danger btn-batal-trx"
+                                      data-trx-id="<?= (int) $r['id'] ?>"
+                                      data-trx-kode="<?= html_escape($r['id_transaksi']) ?>"
+                                      data-trx-ket="<?= html_escape($r['keterangan']) ?>">
                                 Batalkan
-                              </a>
+                              </button>
                             <?php else: ?>
                               <span class="text-muted text-xs">-</span>
                             <?php endif; ?>
@@ -82,4 +95,59 @@
           </div>
         </div>
       </div>
+
+      <script>
+        window.addEventListener('DOMContentLoaded', function() {
+          var alertBox = document.getElementById('trx-list-alert');
+          var csrfName = '<?= $this->security->get_csrf_token_name() ?>';
+          var csrfHash = '<?= $this->security->get_csrf_hash() ?>';
+
+          document.querySelectorAll('.btn-batal-trx').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var trxId = btn.dataset.trxId;
+              var trxKode = btn.dataset.trxKode;
+              var trxKet = btn.dataset.trxKet || '';
+
+              window.LuminaConfirm.open({
+                variant: 'danger',
+                title: 'Batalkan transaksi ' + trxKode + '?',
+                message: 'Sistem akan membuat jurnal pembalik otomatis untuk "' + trxKet + '" dan statusnya berubah menjadi DIBATALKAN.',
+                cancelText: 'Kembali',
+                confirmText: 'Ya, Batalkan',
+                onConfirm: function() {
+                  btn.disabled = true;
+                  btn.textContent = 'Memproses...';
+
+                  var body = new URLSearchParams();
+                  body.append(csrfName, csrfHash);
+                  body.append('trx_id', trxId);
+
+                  fetch('<?= site_url('Transaksi/batalkan') ?>', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: body
+                  })
+                    .then(function(r) { return r.json(); })
+                    .then(function(res) {
+                      if (res.ok) {
+                        window.location.reload();
+                      } else {
+                        alertBox.className = 'alert alert-danger mb-3';
+                        alertBox.textContent = (res.errors || ['Gagal membatalkan transaksi.']).join(' | ');
+                        btn.disabled = false;
+                        btn.textContent = 'Batalkan';
+                      }
+                    })
+                    .catch(function() {
+                      alertBox.className = 'alert alert-danger mb-3';
+                      alertBox.textContent = 'Terjadi kesalahan saat menghubungi server.';
+                      btn.disabled = false;
+                      btn.textContent = 'Batalkan';
+                    });
+                }
+              });
+            });
+          });
+        });
+      </script>
     </div>

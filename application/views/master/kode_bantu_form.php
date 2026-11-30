@@ -46,7 +46,7 @@
               </div>
               <div class="col-md-4 d-flex align-items-center justify-content-md-end mt-md-3" style="gap: 0.75rem;">
                 <label class="mb-0 text-sm">
-                  <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Aktif
+                  <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Aktif (tampilkan di pilihan Input Transaksi)
                 </label>
                 <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
                 <a href="<?= site_url('KodeBantu') ?>" class="btn btn-outline-secondary btn-sm">Batal</a>
