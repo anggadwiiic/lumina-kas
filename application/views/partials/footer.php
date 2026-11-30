@@ -75,6 +75,33 @@
       }
       syncSidebarTooltips();
 
+      // Pertahankan posisi scroll sidebar antar perpindahan halaman agar menu yang diklik tetap terlihat
+      var sidebarScroll = document.querySelector('.lumina-sidebar-scroll');
+      var scrollStorageKey = 'lumina_sidebar_scroll_top';
+      if (sidebarScroll) {
+        var savedScrollTop = parseInt(sessionStorage.getItem(scrollStorageKey) || '', 10);
+        if (!isNaN(savedScrollTop) && savedScrollTop >= 0) {
+          sidebarScroll.scrollTop = savedScrollTop;
+        }
+        var activeNavLink = sidebarScroll.querySelector('.lumina-sidebar-link.active');
+        if (activeNavLink) {
+          var linkTop = activeNavLink.offsetTop;
+          var linkBottom = linkTop + activeNavLink.offsetHeight;
+          var viewTop = sidebarScroll.scrollTop;
+          var viewBottom = viewTop + sidebarScroll.clientHeight;
+          if (linkTop < viewTop || linkBottom > viewBottom) {
+            activeNavLink.scrollIntoView({ block: 'nearest' });
+          }
+        }
+        var saveSidebarScroll = function() {
+          sessionStorage.setItem(scrollStorageKey, String(sidebarScroll.scrollTop));
+        };
+        sidebarScroll.addEventListener('scroll', saveSidebarScroll, { passive: true });
+        sidebarScroll.querySelectorAll('.lumina-sidebar-link').forEach(function(link) {
+          link.addEventListener('click', saveSidebarScroll);
+        });
+      }
+
       // Aktifkan kembali transisi halus setelah frame pertama selesai dirender
       window.requestAnimationFrame(function() {
         window.requestAnimationFrame(function() {
