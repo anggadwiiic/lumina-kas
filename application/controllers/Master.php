@@ -1,0 +1,384 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Controller Master Data LUMINA: Kode Akun, Kode Bantu (Pihak), dan Saldo Awal.
+ */
+class Master extends Auth_Controller
+{
+	public function __construct()
+	{
+		parent::__construct();
+		$this->load->model('Lumina_report_model');
+	}
+
+	public function kode_akun()
+	{
+		$this->authorize('kode_akun', 'lihat');
+
+		$rows = $this->db
+			->from('kode_akun')
+			->order_by('kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render('master/kode_akun', array(
+			'title' => 'Daftar Kode Akun',
+			'rows'  => $rows,
+		));
+	}
+
+	/**
+	 * Halaman formulir khusus untuk menambah atau mengubah Kode Akun.
+	 *
+	 * @param int $id ID kode akun (0 = tambah baru)
+	 */
+	public function kode_akun_form($id = 0)
+	{
+		$id = (int) $id;
+		$this->authorize('kode_akun', $id > 0 ? 'ubah' : 'tambah');
+
+		$item = NULL;
+		if ($id > 0) {
+			$item = $this->db->get_where('kode_akun', array('id' => $id))->row();
+			if ( ! $item) {
+				$this->session->set_flashdata('lumina_err', 'Kode akun tidak ditemukan.');
+				redirect('KodeAkun');
+			}
+		}
+
+		$this->_render('master/kode_akun_form', array(
+			'title' => $item ? 'Ubah Kode Akun: ' . $item->kode_akun : 'Tambah Kode Akun',
+			'item'  => $item,
+		));
+	}
+
+	/**
+	 * Simpan atau perbarui data Kode Akun.
+	 */
+	public function simpan_akun()
+	{
+		$id = (int) $this->input->post('id');
+		$this->authorize('kode_akun', $id > 0 ? 'ubah' : 'tambah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KodeAkun');
+		}
+
+		$kode_akun = trim((string) $this->input->post('kode_akun', TRUE));
+		$nama_akun = trim((string) $this->input->post('nama_akun', TRUE));
+		$pos_saldo = trim((string) $this->input->post('pos_saldo', TRUE));
+		$pos_laporan = trim((string) $this->input->post('pos_laporan', TRUE));
+		$kelas = trim((string) $this->input->post('kelas', TRUE));
+		$pilihan_pendapatan = $this->input->post('pilihan_pendapatan') ? 1 : 0;
+		$pilihan_beban = $this->input->post('pilihan_beban') ? 1 : 0;
+		$aktif = $this->input->post('aktif') ? 1 : 0;
+
+		if ($kode_akun === '' || $nama_akun === '') {
+			$this->session->set_flashdata('lumina_err', 'Kode akun dan nama akun wajib diisi.');
+			redirect('KodeAkun');
+		}
+
+		$grup = $this->Lumina_report_model->classify_grup($kode_akun, $pos_saldo);
+
+		$data = array(
+			'kode_akun'          => $kode_akun,
+			'nama_akun'          => $nama_akun,
+			'pos_saldo'          => in_array($pos_saldo, array('DEBET', 'KREDIT', '-'), TRUE) ? $pos_saldo : 'DEBET',
+			'pos_laporan'        => in_array($pos_laporan, array('NERACA', 'LABA RUGI', 'LAPORAN PERUBAHAN EKUITAS', '-'), TRUE) ? $pos_laporan : 'NERACA',
+			'grup'               => $grup,
+			'kelas'              => $kelas !== '' ? $kelas : 'LAIN',
+			'pilihan_pendapatan' => $pilihan_pendapatan,
+			'pilihan_beban'      => $pilihan_beban,
+			'aktif'              => $aktif,
+		);
+
+		if ($id > 0) {
+			$this->db->where('id', $id)->update('kode_akun', $data);
+			$this->session->set_flashdata('lumina_ok', 'Kode akun berhasil diperbarui.');
+		} else {
+			$dup = $this->db->where('kode_akun', $kode_akun)->count_all_results('kode_akun');
+			if ($dup > 0) {
+				$this->session->set_flashdata('lumina_err', 'Kode akun ' . $kode_akun . ' sudah terdaftar.');
+				redirect('KodeAkun');
+			}
+			$this->db->insert('kode_akun', $data);
+			$this->session->set_flashdata('lumina_ok', 'Kode akun baru berhasil ditambahkan.');
+		}
+
+		redirect('KodeAkun');
+	}
+
+	public function kode_bantu()
+	{
+		$this->authorize('kode_bantu', 'lihat');
+
+		$rows = $this->db
+			->from('kode_bantu')
+			->order_by('kode_bantu', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render('master/kode_bantu', array(
+			'title' => 'Kode Bantu (Pihak)',
+			'rows'  => $rows,
+		));
+	}
+
+	/**
+	 * Halaman formulir khusus untuk menambah atau mengubah Kode Bantu (Pihak).
+	 *
+	 * @param int $id ID pihak (0 = tambah baru)
+	 */
+	public function kode_bantu_form($id = 0)
+	{
+		$id = (int) $id;
+		$this->authorize('kode_bantu', $id > 0 ? 'ubah' : 'tambah');
+
+		$item = NULL;
+		if ($id > 0) {
+			$item = $this->db->get_where('kode_bantu', array('id' => $id))->row();
+			if ( ! $item) {
+				$this->session->set_flashdata('lumina_err', 'Data pihak tidak ditemukan.');
+				redirect('KodeBantu');
+			}
+		}
+
+		$this->_render('master/kode_bantu_form', array(
+			'title' => $item ? 'Ubah Pihak: ' . $item->kode_bantu : 'Tambah Pihak (Pelanggan / Pemasok)',
+			'item'  => $item,
+		));
+	}
+
+	/**
+	 * Simpan atau perbarui data Pihak (Pelanggan / Pemasok).
+	 */
+	public function simpan_bantu()
+	{
+		$id = (int) $this->input->post('id');
+		$this->authorize('kode_bantu', $id > 0 ? 'ubah' : 'tambah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KodeBantu');
+		}
+
+		$kode_bantu = trim((string) $this->input->post('kode_bantu', TRUE));
+		$nama = trim((string) $this->input->post('nama', TRUE));
+		$status = trim((string) $this->input->post('status', TRUE));
+		$telepon = trim((string) $this->input->post('telepon', TRUE));
+		$email = trim((string) $this->input->post('email', TRUE));
+		$alamat = trim((string) $this->input->post('alamat', TRUE));
+		$aktif = $this->input->post('aktif') ? 1 : 0;
+
+		if ($kode_bantu === '' || $nama === '' || ! in_array($status, array('PIUTANG', 'UTANG', '-'), TRUE)) {
+			$this->session->set_flashdata('lumina_err', 'Kode bantu, nama pihak, dan jenis (PIUTANG/UTANG) wajib diisi.');
+			redirect('KodeBantu');
+		}
+
+		$data = array(
+			'kode_bantu' => $kode_bantu,
+			'nama'       => $nama,
+			'status'     => $status,
+			'telepon'    => $telepon !== '' ? $telepon : NULL,
+			'email'      => $email !== '' ? $email : NULL,
+			'alamat'     => $alamat !== '' ? $alamat : NULL,
+			'aktif'      => $aktif,
+		);
+
+		if ($id > 0) {
+			$this->db->where('id', $id)->update('kode_bantu', $data);
+			$this->session->set_flashdata('lumina_ok', 'Data pihak berhasil diperbarui.');
+		} else {
+			$dup = $this->db->where('kode_bantu', $kode_bantu)->count_all_results('kode_bantu');
+			if ($dup > 0) {
+				$this->session->set_flashdata('lumina_err', 'Kode bantu ' . $kode_bantu . ' sudah terdaftar.');
+				redirect('KodeBantu');
+			}
+			$this->db->insert('kode_bantu', $data);
+			$this->session->set_flashdata('lumina_ok', 'Pihak baru berhasil ditambahkan.');
+		}
+
+		redirect('KodeBantu');
+	}
+
+	public function saldo_awal()
+	{
+		$this->authorize('saldo_awal', 'lihat');
+		$pengaturan = $this->Lumina_report_model->get_pengaturan();
+		$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+			? $pengaturan->tgl_awal_pembukuan
+			: date('Y-m-01');
+
+		$rows_akun = $this->db
+			->select('ka.id AS akun_id, ka.kode_akun, ka.nama_akun, ka.pos_saldo, COALESCE(sa.tgl_saldo_awal, ' . $this->db->escape($tgl_awal) . ') AS tgl_saldo_awal, COALESCE(sa.debet, 0) AS debet, COALESCE(sa.kredit, 0) AS kredit')
+			->from('kode_akun AS ka')
+			->join('saldo_awal_akun AS sa', 'sa.akun_id = ka.id', 'left')
+			->where('ka.aktif', 1)
+			->where('ka.pos_saldo !=', '-')
+			->order_by('ka.kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		$rows_bantu = $this->db
+			->select('kb.id AS kode_bantu_id, kb.kode_bantu, kb.nama, kb.status, COALESCE(sb.tgl_saldo_awal, ' . $this->db->escape($tgl_awal) . ') AS tgl_saldo_awal, COALESCE(sb.saldo_awal, 0) AS saldo_awal, sb.jatuh_tempo')
+			->from('kode_bantu AS kb')
+			->join('saldo_awal_bantu AS sb', 'sb.kode_bantu_id = kb.id', 'left')
+			->where('kb.aktif', 1)
+			->where_in('kb.status', array('PIUTANG', 'UTANG'))
+			->order_by('kb.kode_bantu', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render('master/saldo_awal', array(
+			'title'      => 'Saldo Awal Pembukuan',
+			'tgl_awal'   => $tgl_awal,
+			'rows_akun'  => $rows_akun,
+			'rows_bantu' => $rows_bantu,
+		));
+	}
+
+	/**
+	 * Simpan atau perbarui saldo awal satu akun pada tanggal awal pembukuan.
+	 */
+	public function simpan_saldo_awal_akun()
+	{
+		$this->authorize('saldo_awal', 'ubah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('SaldoAwal');
+		}
+
+		$akun_id = (int) $this->input->post('akun_id');
+		$debet = max(0.0, (float) $this->input->post('debet'));
+		$kredit = max(0.0, (float) $this->input->post('kredit'));
+		$pengaturan = $this->Lumina_report_model->get_pengaturan();
+		$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+			? $pengaturan->tgl_awal_pembukuan
+			: date('Y-m-01');
+
+		if ($akun_id <= 0) {
+			$this->session->set_flashdata('lumina_err', 'Pilih akun yang valid.');
+			redirect('SaldoAwal');
+		}
+
+		$existing = $this->db->get_where('saldo_awal_akun', array(
+			'akun_id'        => $akun_id,
+			'tgl_saldo_awal' => $tgl_awal,
+		))->row();
+
+		if ($existing) {
+			$this->db->where('id', (int) $existing->id)->update('saldo_awal_akun', array(
+				'debet'  => round($debet, 2),
+				'kredit' => round($kredit, 2),
+			));
+		} else {
+			$this->db->insert('saldo_awal_akun', array(
+				'akun_id'        => $akun_id,
+				'tgl_saldo_awal' => $tgl_awal,
+				'debet'          => round($debet, 2),
+				'kredit'         => round($kredit, 2),
+			));
+		}
+
+		$this->session->set_flashdata('lumina_ok', 'Saldo awal akun berhasil disimpan.');
+		redirect('SaldoAwal');
+	}
+
+	/**
+	 * Simpan saldo awal pihak (kode bantu) dan sinkronkan faktur SA-XXX di piutang_utang.
+	 */
+	public function simpan_saldo_awal_bantu()
+	{
+		$this->authorize('saldo_awal', 'ubah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('SaldoAwal');
+		}
+
+		$kode_bantu_id = (int) $this->input->post('kode_bantu_id');
+		$saldo_awal = max(0.0, (float) $this->input->post('saldo_awal'));
+		$jatuh_tempo = trim((string) $this->input->post('jatuh_tempo'));
+		$pengaturan = $this->Lumina_report_model->get_pengaturan();
+		$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+			? $pengaturan->tgl_awal_pembukuan
+			: date('Y-m-01');
+
+		$kb = $this->db->get_where('kode_bantu', array('id' => $kode_bantu_id))->row();
+		if ( ! $kb || ! in_array($kb->status, array('PIUTANG', 'UTANG'), TRUE)) {
+			$this->session->set_flashdata('lumina_err', 'Pihak tidak valid.');
+			redirect('SaldoAwal');
+		}
+
+		$this->db->trans_begin();
+
+		$existing = $this->db->get_where('saldo_awal_bantu', array(
+			'kode_bantu_id'  => $kode_bantu_id,
+			'tgl_saldo_awal' => $tgl_awal,
+		))->row();
+
+		$jt_val = preg_match('/^\d{4}-\d{2}-\d{2}$/', $jatuh_tempo) ? $jatuh_tempo : NULL;
+
+		if ($existing) {
+			$sb_id = (int) $existing->id;
+			$this->db->where('id', $sb_id)->update('saldo_awal_bantu', array(
+				'saldo_awal'  => round($saldo_awal, 2),
+				'jatuh_tempo' => $jt_val,
+			));
+		} else {
+			$this->db->insert('saldo_awal_bantu', array(
+				'kode_bantu_id'  => $kode_bantu_id,
+				'tgl_saldo_awal' => $tgl_awal,
+				'saldo_awal'     => round($saldo_awal, 2),
+				'jatuh_tempo'    => $jt_val,
+				'keterangan'     => 'Saldo awal ' . $kb->nama,
+			));
+			$sb_id = (int) $this->db->insert_id();
+		}
+
+		// Sinkronkan 1:1 ke tabel piutang_utang agar bisa dilunasi di Input Transaksi
+		$faktur = $this->db->get_where('piutang_utang', array('saldo_awal_bantu_id' => $sb_id))->row();
+		if ($faktur) {
+			$sisa = $saldo_awal - (float) $faktur->nilai_dibayar;
+			$status_f = ($sisa <= 0.01) ? 'LUNAS' : (((float) $faktur->nilai_dibayar > 0.0) ? 'SEBAGIAN' : 'BELUM LUNAS');
+			$this->db->where('id', (int) $faktur->id)->update('piutang_utang', array(
+				'nilai_faktur'  => round($saldo_awal, 2),
+				'jatuh_tempo'   => $jt_val,
+				'status_faktur' => $status_f,
+			));
+		} elseif ($saldo_awal > 0.0) {
+			$this->db->insert('piutang_utang', array(
+				'kode_faktur'         => 'SA-' . $kb->kode_bantu,
+				'jenis_faktur'        => $kb->status,
+				'kode_bantu_id'       => $kode_bantu_id,
+				'sumber'              => 'Saldo Awal',
+				'saldo_awal_bantu_id' => $sb_id,
+				'tgl_faktur'          => $tgl_awal,
+				'jatuh_tempo'         => $jt_val,
+				'nilai_faktur'        => round($saldo_awal, 2),
+				'nilai_dibayar'       => 0.00,
+				'status_faktur'       => 'BELUM LUNAS',
+				'keterangan'          => 'Faktur saldo awal ' . $kb->nama,
+			));
+		}
+
+		if ($this->db->trans_status() === FALSE) {
+			$this->db->trans_rollback();
+			$this->session->set_flashdata('lumina_err', 'Gagal menyimpan saldo awal pihak.');
+		} else {
+			$this->db->trans_commit();
+			$this->session->set_flashdata('lumina_ok', 'Saldo awal pihak berhasil disimpan.');
+		}
+
+		redirect('SaldoAwal');
+	}
+
+	private function _render($view, $data)
+	{
+		$data['breadcrumb'] = $data['title'];
+		$this->load->view('partials/head', $data);
+		$this->load->view('partials/navbar', $data);
+		$this->load->view('partials/breadcrumb', $data);
+		$this->load->view($view, $data);
+		$this->load->view('partials/footer', $data);
+	}
+}

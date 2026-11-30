@@ -1,0 +1,299 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Controller modul operasional: Kas & Bank, Piutang & Utang, Perlengkapan,
+ * Daftar Aset Tetap, dan Jadwal Penyusutan.
+ */
+class Operasional extends Auth_Controller
+{
+	public function kas_bank()
+	{
+		$this->authorize('kas_bank', 'lihat');
+
+		$rows = $this->db
+			->select('r.jenis, ka.kode_akun, ka.nama_akun, r.keterangan, IF(r.rekening_default = 1, "Ya", "Tidak") AS is_default, IF(r.aktif = 1, "Aktif", "Nonaktif") AS status_text')
+			->from('rekening_kas_bank AS r')
+			->join('kode_akun AS ka', 'ka.id = r.akun_id', 'left')
+			->order_by('r.jenis', 'ASC')
+			->order_by('ka.kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		$columns = array(
+			array('key' => 'jenis', 'label' => 'Jenis'),
+			array('key' => 'kode_akun', 'label' => 'Kode Akun'),
+			array('key' => 'nama_akun', 'label' => 'Nama Rekening'),
+			array('key' => 'keterangan', 'label' => 'Keterangan'),
+			array('key' => 'is_default', 'label' => 'Default'),
+			array('key' => 'status_text', 'label' => 'Status', 'type' => 'badge'),
+		);
+
+		$this->render_module(
+			'Kas & Bank',
+			'Daftar akun kas tunai dan rekening bank operasional.',
+			$columns,
+			$rows,
+			array('periode' => $this->get_active_periode())
+		);
+	}
+
+	public function piutang_utang()
+	{
+		$this->authorize('piutang_utang', 'lihat');
+
+		$rows = $this->db
+			->select('pu.kode_faktur, pu.jenis_faktur, kb.nama AS nama_pihak, pu.tgl_faktur, pu.jatuh_tempo, pu.nilai_faktur, pu.nilai_dibayar, (pu.nilai_faktur - pu.nilai_dibayar) AS sisa, pu.status_faktur')
+			->from('piutang_utang AS pu')
+			->join('kode_bantu AS kb', 'kb.id = pu.kode_bantu_id', 'left')
+			->order_by('pu.tgl_faktur', 'DESC')
+			->get()
+			->result_array();
+
+		$columns = array(
+			array('key' => 'kode_faktur', 'label' => 'Kode Faktur'),
+			array('key' => 'jenis_faktur', 'label' => 'Jenis'),
+			array('key' => 'nama_pihak', 'label' => 'Pihak'),
+			array('key' => 'tgl_faktur', 'label' => 'Tgl Faktur', 'type' => 'date'),
+			array('key' => 'jatuh_tempo', 'label' => 'Jatuh Tempo', 'type' => 'date'),
+			array('key' => 'nilai_faktur', 'label' => 'Nilai Faktur', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'nilai_dibayar', 'label' => 'Dibayar', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'sisa', 'label' => 'Sisa', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'status_faktur', 'label' => 'Status', 'type' => 'badge'),
+		);
+
+		$this->render_module(
+			'Piutang & Utang',
+			'Daftar tagihan piutang pelanggan dan utang ke pemasok. Pelunasan dicatat melalui menu Input Transaksi.',
+			$columns,
+			$rows,
+			array('periode' => $this->get_active_periode())
+		);
+	}
+
+	public function perlengkapan()
+	{
+		$this->authorize('perlengkapan', 'lihat');
+		$this->load->model('Lumina_transaksi_model');
+
+		$periode = $this->get_active_periode();
+		$rows = array_values($this->Lumina_transaksi_model->get_perlengkapan_stats($periode['tgl_lap'], FALSE));
+
+		$this->_render_view('operasional/perlengkapan', array(
+			'title'   => 'Perlengkapan',
+			'periode' => $periode,
+			'rows'    => $rows,
+		));
+	}
+
+	/**
+	 * Halaman formulir khusus untuk menambah atau mengubah item perlengkapan.
+	 *
+	 * @param int $id ID item perlengkapan (0 = tambah baru)
+	 */
+	public function perlengkapan_form($id = 0)
+	{
+		$id = (int) $id;
+		$this->authorize('perlengkapan', $id > 0 ? 'ubah' : 'tambah');
+
+		$item = NULL;
+		if ($id > 0) {
+			$item = $this->db->get_where('perlengkapan', array('id' => $id))->row();
+			if ( ! $item) {
+				$this->session->set_flashdata('lumina_err', 'Item perlengkapan tidak ditemukan.');
+				redirect('Perlengkapan');
+			}
+		}
+
+		$akun_stok = $this->db
+			->from('kode_akun')
+			->where('aktif', 1)
+			->where('grup', 'ASET')
+			->order_by('kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		$akun_beban = $this->db
+			->from('kode_akun')
+			->where('aktif', 1)
+			->where('pos_laporan', 'LABA RUGI')
+			->where('pos_saldo', 'DEBET')
+			->order_by('kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render_view('operasional/perlengkapan_form', array(
+			'title'      => $item ? 'Ubah Perlengkapan: ' . $item->kode : 'Tambah Item Perlengkapan',
+			'item'       => $item,
+			'akun_stok'  => $akun_stok,
+			'akun_beban' => $akun_beban,
+		));
+	}
+
+	/**
+	 * Simpan item perlengkapan baru atau perbarui data perlengkapan yang ada.
+	 */
+	public function simpan_perlengkapan()
+	{
+		$id = (int) $this->input->post('id');
+		$this->authorize('perlengkapan', $id > 0 ? 'ubah' : 'tambah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('Perlengkapan');
+		}
+
+		$kode = strtoupper(trim((string) $this->input->post('kode', TRUE)));
+		$nama = trim((string) $this->input->post('nama_perlengkapan', TRUE));
+		$akun_stok_id = (int) $this->input->post('akun_stok_id');
+		$akun_beban_id = (int) $this->input->post('akun_beban_id');
+		$qty_awal = (float) $this->input->post('qty_awal');
+		$nilai_awal = (float) $this->input->post('nilai_awal');
+		$stok_min_raw = trim((string) $this->input->post('stok_minimum', TRUE));
+		$stok_minimum = ($stok_min_raw === '') ? NULL : max(0.0, (float) $stok_min_raw);
+		$satuan = trim((string) $this->input->post('satuan', TRUE));
+		$keterangan = trim((string) $this->input->post('keterangan', TRUE));
+		$aktif = $this->input->post('aktif') ? 1 : 0;
+
+		if ($kode === '' || $nama === '') {
+			$this->session->set_flashdata('lumina_err', 'Kode dan nama perlengkapan wajib diisi.');
+			redirect('Perlengkapan');
+		}
+		if ($qty_awal < 0 || $nilai_awal < 0) {
+			$this->session->set_flashdata('lumina_err', 'Qty awal dan nilai awal tidak boleh bernilai negatif.');
+			redirect('Perlengkapan');
+		}
+		if ($qty_awal > 0 && $nilai_awal <= 0) {
+			$this->session->set_flashdata('lumina_err', 'Jika Qty awal lebih dari 0, Nilai awal wajib diisi.');
+			redirect('Perlengkapan');
+		}
+
+		$akun_stok_ok = $this->db->where('id', $akun_stok_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
+		$akun_beban_ok = $this->db->where('id', $akun_beban_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
+		if ( ! $akun_stok_ok || ! $akun_beban_ok) {
+			$this->session->set_flashdata('lumina_err', 'Akun stok dan akun beban wajib dipilih dari daftar akun aktif.');
+			redirect('Perlengkapan');
+		}
+
+		$dup_kode = $this->db->where('kode', $kode)->where('id !=', $id)->count_all_results('perlengkapan');
+		if ($dup_kode > 0) {
+			$this->session->set_flashdata('lumina_err', 'Kode perlengkapan ' . $kode . ' sudah digunakan.');
+			redirect('Perlengkapan');
+		}
+
+		$dup_nama = $this->db->where('nama_perlengkapan', $nama)->where('id !=', $id)->count_all_results('perlengkapan');
+		if ($dup_nama > 0) {
+			$this->session->set_flashdata('lumina_err', 'Nama perlengkapan "' . $nama . '" sudah terdaftar.');
+			redirect('Perlengkapan');
+		}
+
+		$data = array(
+			'kode'              => $kode,
+			'nama_perlengkapan' => $nama,
+			'akun_stok_id'      => $akun_stok_id,
+			'akun_beban_id'     => $akun_beban_id,
+			'qty_awal'          => $qty_awal,
+			'nilai_awal'        => $nilai_awal,
+			'stok_minimum'      => $stok_minimum,
+			'satuan'            => $satuan !== '' ? $satuan : 'unit',
+			'keterangan'        => $keterangan !== '' ? $keterangan : NULL,
+			'aktif'             => $aktif,
+		);
+
+		if ($id > 0) {
+			$this->db->where('id', $id)->update('perlengkapan', $data);
+			$this->session->set_flashdata('lumina_ok', 'Data perlengkapan ' . $kode . ' berhasil diperbarui.');
+		} else {
+			$this->db->insert('perlengkapan', $data);
+			$this->session->set_flashdata('lumina_ok', 'Perlengkapan baru ' . $kode . ' berhasil ditambahkan.');
+		}
+
+		redirect('Perlengkapan');
+	}
+
+	public function aset_tetap()
+	{
+		$this->authorize('daftar_aset_tetap', 'lihat');
+
+		$rows = $this->db
+			->select('a.kode_aset, a.nama_aset, k.nama_kategori, a.tgl_perolehan, a.harga_perolehan, a.umur_tahun, a.susut_per_bulan, a.status_aset')
+			->from('daftar_aset_tetap AS a')
+			->join('kategori_aset AS k', 'k.id = a.kategori_aset_id', 'left')
+			->order_by('a.kode_aset', 'ASC')
+			->get()
+			->result_array();
+
+		$columns = array(
+			array('key' => 'kode_aset', 'label' => 'Kode Aset'),
+			array('key' => 'nama_aset', 'label' => 'Nama Aset'),
+			array('key' => 'nama_kategori', 'label' => 'Kategori'),
+			array('key' => 'tgl_perolehan', 'label' => 'Tgl Perolehan', 'type' => 'date'),
+			array('key' => 'harga_perolehan', 'label' => 'Harga Perolehan', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'umur_tahun', 'label' => 'Umur (Thn)', 'type' => 'number', 'align' => 'right'),
+			array('key' => 'susut_per_bulan', 'label' => 'Susut/Bln', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'status_aset', 'label' => 'Status', 'type' => 'badge'),
+		);
+
+		$this->render_module(
+			'Daftar Aset Tetap',
+			'Inventaris aset tetap usaha beserta nilai perolehan dan penyusutan per bulan.',
+			$columns,
+			$rows,
+			array('modul_kode' => 'daftar_aset_tetap')
+		);
+	}
+
+	public function penyusutan()
+	{
+		$this->authorize('penyusutan', 'lihat');
+		$this->load->model('Lumina_aset_model');
+
+		$periode = $this->get_active_periode();
+		$newly_posted = $this->Lumina_aset_model->sync_penyusutan($periode['tgl_lap'], $this->session->userdata('user_id'));
+
+		$rows = $this->db
+			->select('p.tgl_akhir_bulan, a.kode_aset, a.nama_aset, p.nilai_penyusutan, p.akumulasi_total, p.nilai_buku, p.status_posting')
+			->from('penyusutan AS p')
+			->join('daftar_aset_tetap AS a', 'a.id = p.aset_tetap_id', 'left')
+			->order_by('p.tgl_akhir_bulan', 'DESC')
+			->order_by('a.kode_aset', 'ASC')
+			->get()
+			->result_array();
+
+		$columns = array(
+			array('key' => 'tgl_akhir_bulan', 'label' => 'Akhir Bulan', 'type' => 'date'),
+			array('key' => 'kode_aset', 'label' => 'Kode Aset'),
+			array('key' => 'nama_aset', 'label' => 'Nama Aset'),
+			array('key' => 'nilai_penyusutan', 'label' => 'Penyusutan', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'akumulasi_total', 'label' => 'Akumulasi', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'nilai_buku', 'label' => 'Nilai Buku', 'type' => 'currency', 'align' => 'right'),
+			array('key' => 'status_posting', 'label' => 'Posting', 'type' => 'badge'),
+		);
+
+		$notice = 'Penyusutan dihitung otomatis per akhir bulan sampai akhir periode aktif atau tanggal transaksi terakhir.';
+		if ($newly_posted > 0) {
+			$notice .= ' Baru saja memposting ' . $newly_posted . ' baris penyusutan baru ke Jurnal Umum.';
+		}
+
+		$this->render_module(
+			'Penyusutan Aset Tetap',
+			'Jadwal dan status posting penyusutan bulanan aset tetap (metode garis lurus).',
+			$columns,
+			$rows,
+			array(
+				'periode'    => $periode,
+				'notice'     => $notice,
+				'modul_kode' => 'penyusutan',
+			)
+		);
+	}
+
+	private function _render_view($view, $data)
+	{
+		$data['breadcrumb'] = $data['title'];
+		$this->load->view('partials/head', $data);
+		$this->load->view('partials/navbar', $data);
+		$this->load->view('partials/breadcrumb', $data);
+		$this->load->view($view, $data);
+		$this->load->view('partials/footer', $data);
+	}
+}
