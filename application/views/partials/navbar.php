@@ -27,7 +27,6 @@ $lumina_menu_groups = array(
 		'items' => array(
 			array('modul' => 'kode_akun', 'nama' => 'Kode Akun', 'link' => 'KodeAkun', 'icon' => 'ni-bullet-list-67'),
 			array('modul' => 'kode_bantu', 'nama' => 'Kode Bantu', 'link' => 'KodeBantu', 'icon' => 'ni-badge'),
-			array('modul' => 'saldo_awal', 'nama' => 'Saldo Awal', 'link' => 'SaldoAwal', 'icon' => 'ni-archive-2'),
 		),
 	),
 	array(

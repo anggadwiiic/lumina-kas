@@ -16,20 +16,29 @@ class Master extends Auth_Controller
 	{
 		$this->authorize('kode_akun', 'lihat');
 
+		$pengaturan = $this->Lumina_report_model->get_pengaturan();
+		$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+			? $pengaturan->tgl_awal_pembukuan
+			: date('Y-m-01');
+
 		$rows = $this->db
-			->from('kode_akun')
-			->order_by('kode_akun', 'ASC')
+			->select('ka.*, COALESCE(SUM(sa.debet), 0) AS saldo_debet, COALESCE(SUM(sa.kredit), 0) AS saldo_kredit')
+			->from('kode_akun AS ka')
+			->join('saldo_awal_akun AS sa', 'sa.akun_id = ka.id', 'left')
+			->group_by('ka.id')
+			->order_by('ka.kode_akun', 'ASC')
 			->get()
 			->result_array();
 
 		$this->_render('master/kode_akun', array(
-			'title' => 'Daftar Kode Akun',
-			'rows'  => $rows,
+			'title'    => 'Kode Akun',
+			'tgl_awal' => $tgl_awal,
+			'rows'     => $rows,
 		));
 	}
 
 	/**
-	 * Halaman formulir khusus untuk menambah atau mengubah Kode Akun.
+	 * Halaman formulir khusus untuk menambah atau mengubah Kode Akun beserta Saldo Awalnya.
 	 *
 	 * @param int $id ID kode akun (0 = tambah baru)
 	 */
@@ -38,18 +47,34 @@ class Master extends Auth_Controller
 		$id = (int) $id;
 		$this->authorize('kode_akun', $id > 0 ? 'ubah' : 'tambah');
 
+		$pengaturan = $this->Lumina_report_model->get_pengaturan();
+		$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+			? $pengaturan->tgl_awal_pembukuan
+			: date('Y-m-01');
+
 		$item = NULL;
+		$saldo_awal = array('debet' => 0.0, 'kredit' => 0.0);
 		if ($id > 0) {
 			$item = $this->db->get_where('kode_akun', array('id' => $id))->row();
 			if ( ! $item) {
 				$this->session->set_flashdata('lumina_err', 'Kode akun tidak ditemukan.');
 				redirect('KodeAkun');
 			}
+			$sa = $this->db
+				->select('COALESCE(SUM(debet), 0) AS debet, COALESCE(SUM(kredit), 0) AS kredit')
+				->get_where('saldo_awal_akun', array('akun_id' => $id))
+				->row();
+			if ($sa) {
+				$saldo_awal['debet'] = (float) $sa->debet;
+				$saldo_awal['kredit'] = (float) $sa->kredit;
+			}
 		}
 
 		$this->_render('master/kode_akun_form', array(
-			'title' => $item ? 'Ubah Kode Akun: ' . $item->kode_akun : 'Tambah Kode Akun',
-			'item'  => $item,
+			'title'      => $item ? 'Ubah Kode Akun: ' . $item->kode_akun : 'Tambah Kode Akun',
+			'item'       => $item,
+			'saldo_awal' => $saldo_awal,
+			'tgl_awal'   => $tgl_awal,
 		));
 	}
 
@@ -111,6 +136,7 @@ class Master extends Auth_Controller
 
 		if ($id > 0) {
 			$this->db->where('id', $id)->update('kode_akun', $data);
+			$target_akun_id = $id;
 			$this->session->set_flashdata('lumina_ok', 'Kode akun berhasil diperbarui.');
 		} else {
 			$dup = $this->db->where('kode_akun', $kode_akun)->count_all_results('kode_akun');
@@ -119,7 +145,37 @@ class Master extends Auth_Controller
 				redirect('KodeAkun');
 			}
 			$this->db->insert('kode_akun', $data);
+			$target_akun_id = (int) $this->db->insert_id();
 			$this->session->set_flashdata('lumina_ok', 'Kode akun baru berhasil ditambahkan.');
+		}
+
+		// Sinkronkan saldo awal akun jika nominal diisi dan user memiliki izin ubah saldo awal
+		if ($target_akun_id > 0 && rbac_can('saldo_awal', 'ubah')) {
+			$saldo_debet = round(max(0.0, (float) $this->input->post('saldo_debet')), 2);
+			$saldo_kredit = round(max(0.0, (float) $this->input->post('saldo_kredit')), 2);
+			$pengaturan = $this->Lumina_report_model->get_pengaturan();
+			$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+				? $pengaturan->tgl_awal_pembukuan
+				: date('Y-m-01');
+
+			$existing_sa = $this->db->get_where('saldo_awal_akun', array(
+				'akun_id'        => $target_akun_id,
+				'tgl_saldo_awal' => $tgl_awal,
+			))->row();
+
+			if ($existing_sa) {
+				$this->db->where('id', (int) $existing_sa->id)->update('saldo_awal_akun', array(
+					'debet'  => $saldo_debet,
+					'kredit' => $saldo_kredit,
+				));
+			} elseif ($saldo_debet > 0 || $saldo_kredit > 0) {
+				$this->db->insert('saldo_awal_akun', array(
+					'akun_id'        => $target_akun_id,
+					'tgl_saldo_awal' => $tgl_awal,
+					'debet'          => $saldo_debet,
+					'kredit'         => $saldo_kredit,
+				));
+			}
 		}
 
 		redirect('KodeAkun');
@@ -217,40 +273,12 @@ class Master extends Auth_Controller
 		redirect('KodeBantu');
 	}
 
+	/**
+	 * Arahkan rute lama SaldoAwal ke menu gabungan Kode Akun & Saldo Awal.
+	 */
 	public function saldo_awal()
 	{
-		$this->authorize('saldo_awal', 'lihat');
-		$pengaturan = $this->Lumina_report_model->get_pengaturan();
-		$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
-			? $pengaturan->tgl_awal_pembukuan
-			: date('Y-m-01');
-
-		$rows_akun = $this->db
-			->select('ka.id AS akun_id, ka.kode_akun, ka.nama_akun, ka.pos_saldo, COALESCE(sa.tgl_saldo_awal, ' . $this->db->escape($tgl_awal) . ') AS tgl_saldo_awal, COALESCE(sa.debet, 0) AS debet, COALESCE(sa.kredit, 0) AS kredit')
-			->from('kode_akun AS ka')
-			->join('saldo_awal_akun AS sa', 'sa.akun_id = ka.id', 'left')
-			->where('ka.aktif', 1)
-			->where('ka.pos_saldo !=', '-')
-			->order_by('ka.kode_akun', 'ASC')
-			->get()
-			->result_array();
-
-		$rows_bantu = $this->db
-			->select('kb.id AS kode_bantu_id, kb.kode_bantu, kb.nama, kb.status, COALESCE(sb.tgl_saldo_awal, ' . $this->db->escape($tgl_awal) . ') AS tgl_saldo_awal, COALESCE(sb.saldo_awal, 0) AS saldo_awal, sb.jatuh_tempo')
-			->from('kode_bantu AS kb')
-			->join('saldo_awal_bantu AS sb', 'sb.kode_bantu_id = kb.id', 'left')
-			->where('kb.aktif', 1)
-			->where_in('kb.status', array('PIUTANG', 'UTANG'))
-			->order_by('kb.kode_bantu', 'ASC')
-			->get()
-			->result_array();
-
-		$this->_render('master/saldo_awal', array(
-			'title'      => 'Saldo Awal Pembukuan',
-			'tgl_awal'   => $tgl_awal,
-			'rows_akun'  => $rows_akun,
-			'rows_bantu' => $rows_bantu,
-		));
+		redirect('KodeAkun');
 	}
 
 	/**

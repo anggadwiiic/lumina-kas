@@ -38,6 +38,7 @@
                     <th>Pos Saldo</th>
                     <th>Pos Laporan</th>
                     <th>Grup</th>
+                    <th class="text-right">Saldo Awal (D / K)</th>
                     <th>Status</th>
                     <?php if (rbac_can('kode_akun', 'ubah') || rbac_can('kode_akun', 'hapus')): ?>
                       <th class="no-print">Aksi</th>
@@ -52,6 +53,14 @@
                       <td><?= html_escape($r['pos_saldo']) ?></td>
                       <td><?= html_escape($r['pos_laporan']) ?></td>
                       <td><?= html_escape($r['grup']) ?></td>
+                      <td class="text-right text-xs">
+                        <?php if ((float) $r['saldo_debet'] > 0 || (float) $r['saldo_kredit'] > 0): ?>
+                          D: Rp <?= number_format((float) $r['saldo_debet'], 0, ',', '.') ?><br>
+                          K: Rp <?= number_format((float) $r['saldo_kredit'], 0, ',', '.') ?>
+                        <?php else: ?>
+                          <span style="color: #64748b;">Rp 0</span>
+                        <?php endif; ?>
+                      </td>
                       <td>
                         <span class="badge <?= (int) $r['aktif'] === 1 ? 'badge-success' : 'badge-danger' ?>">
                           <?= (int) $r['aktif'] === 1 ? 'Aktif' : 'Nonaktif' ?>

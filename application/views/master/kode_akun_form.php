@@ -48,6 +48,22 @@
               </div>
             </div>
 
+            <?php if (rbac_can('saldo_awal', 'ubah')): ?>
+              <div class="form-row">
+                <div class="col-md-3 col-sm-6 mb-3">
+                  <label class="form-control-label text-xs" for="akun-saldo-debet">Saldo Awal Debet (Rp)</label>
+                  <input type="text" inputmode="numeric" name="saldo_debet" id="akun-saldo-debet" class="form-control form-control-sm text-right lumina-rupiah" value="<?= isset($saldo_awal['debet']) ? (float) $saldo_awal['debet'] : 0 ?>">
+                </div>
+                <div class="col-md-3 col-sm-6 mb-3">
+                  <label class="form-control-label text-xs" for="akun-saldo-kredit">Saldo Awal Kredit (Rp)</label>
+                  <input type="text" inputmode="numeric" name="saldo_kredit" id="akun-saldo-kredit" class="form-control form-control-sm text-right lumina-rupiah" value="<?= isset($saldo_awal['kredit']) ? (float) $saldo_awal['kredit'] : 0 ?>">
+                </div>
+                <div class="col-md-6 mb-3 d-flex align-items-end">
+                  <small class="mb-2" style="color: #475569;">Opsional (per <?= date('d/m/Y', strtotime($tgl_awal)) ?>). Biarkan 0 jika memulai pembukuan dari nol.</small>
+                </div>
+              </div>
+            <?php endif; ?>
+
             <div class="d-flex flex-wrap align-items-center mt-2" style="gap: 1rem;">
               <label class="mb-0 text-sm">
                 <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Aktif (tampilkan di pilihan Input Transaksi)
