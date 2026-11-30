@@ -75,7 +75,7 @@ class Lumina_transaksi_model extends CI_Model
 			->get()
 			->result_array();
 
-		$perlengkapan = $this->get_perlengkapan_stats($tgl_acuan);
+		$perlengkapan = array_values($this->get_perlengkapan_stats($tgl_acuan));
 
 		$kategori_aset = $this->db
 			->from('kategori_aset')

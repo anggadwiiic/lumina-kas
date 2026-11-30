@@ -41,6 +41,12 @@ class Operasional extends Auth_Controller
 	public function piutang_utang()
 	{
 		$this->authorize('piutang_utang', 'lihat');
+		$this->load->model('Lumina_report_model');
+
+		$pengaturan = $this->Lumina_report_model->get_pengaturan();
+		$hari_peringatan = ($pengaturan && (int) $pengaturan->hari_peringatan_jatuh_tempo > 0)
+			? (int) $pengaturan->hari_peringatan_jatuh_tempo
+			: 7;
 
 		$rows = $this->db
 			->select('pu.kode_faktur, pu.jenis_faktur, kb.nama AS nama_pihak, pu.tgl_faktur, pu.jatuh_tempo, pu.nilai_faktur, pu.nilai_dibayar, (pu.nilai_faktur - pu.nilai_dibayar) AS sisa, pu.status_faktur')
@@ -50,24 +56,46 @@ class Operasional extends Auth_Controller
 			->get()
 			->result_array();
 
+		$lewat = 0;
+		$mendekati = 0;
+		foreach ($rows as &$r) {
+			$info = $this->Lumina_report_model->hitung_status_tempo($r, $hari_peringatan);
+			$r['peringatan_tempo'] = $info['label'];
+			if ($info['level'] === 'overdue') {
+				$lewat++;
+			} elseif ($info['level'] === 'due_soon') {
+				$mendekati++;
+			}
+		}
+		unset($r);
+
 		$columns = array(
 			array('key' => 'kode_faktur', 'label' => 'Kode Faktur'),
 			array('key' => 'jenis_faktur', 'label' => 'Jenis'),
 			array('key' => 'nama_pihak', 'label' => 'Pihak'),
 			array('key' => 'tgl_faktur', 'label' => 'Tgl Faktur', 'type' => 'date'),
 			array('key' => 'jatuh_tempo', 'label' => 'Jatuh Tempo', 'type' => 'date'),
+			array('key' => 'peringatan_tempo', 'label' => 'Peringatan Tempo', 'type' => 'badge'),
 			array('key' => 'nilai_faktur', 'label' => 'Nilai Faktur', 'type' => 'currency', 'align' => 'right'),
 			array('key' => 'nilai_dibayar', 'label' => 'Dibayar', 'type' => 'currency', 'align' => 'right'),
 			array('key' => 'sisa', 'label' => 'Sisa', 'type' => 'currency', 'align' => 'right'),
 			array('key' => 'status_faktur', 'label' => 'Status', 'type' => 'badge'),
 		);
 
+		$extra = array('periode' => $this->get_active_periode());
+		if ($lewat > 0 || $mendekati > 0) {
+			$bagian = array();
+			if ($lewat > 0) $bagian[] = $lewat . ' faktur lewat jatuh tempo';
+			if ($mendekati > 0) $bagian[] = $mendekati . ' faktur mendekati jatuh tempo (<= ' . $hari_peringatan . ' hari)';
+			$extra['notice'] = 'Peringatan Tempo: ' . implode(', ', $bagian) . '. Segera tindak lanjuti pembayaran melalui Input Transaksi.';
+		}
+
 		$this->render_module(
 			'Piutang & Utang',
 			'Daftar tagihan piutang pelanggan dan utang ke pemasok. Pelunasan dicatat melalui menu Input Transaksi.',
 			$columns,
 			$rows,
-			array('periode' => $this->get_active_periode())
+			$extra
 		);
 	}
 
@@ -108,7 +136,8 @@ class Operasional extends Auth_Controller
 		$akun_stok = $this->db
 			->from('kode_akun')
 			->where('aktif', 1)
-			->where('grup', 'ASET')
+			->where('pos_laporan', 'NERACA')
+			->where('pos_saldo', 'DEBET')
 			->order_by('kode_akun', 'ASC')
 			->get()
 			->result_array();
@@ -295,5 +324,41 @@ class Operasional extends Auth_Controller
 		$this->load->view('partials/breadcrumb', $data);
 		$this->load->view($view, $data);
 		$this->load->view('partials/footer', $data);
+	}
+
+	/**
+	 * Hapus item perlengkapan secara permanen hanya jika belum pernah dipakai pada transaksi
+	 * dan tidak memiliki qty/nilai stok awal.
+	 *
+	 * @param int $id ID item perlengkapan target.
+	 */
+	public function hapus_perlengkapan($id)
+	{
+		$this->authorize('perlengkapan', 'hapus');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('Perlengkapan');
+		}
+
+		$item_id = (int) $id;
+		$item = $item_id > 0 ? $this->db->get_where('perlengkapan', array('id' => $item_id))->row() : NULL;
+		if ( ! $item) {
+			$this->session->set_flashdata('lumina_err', 'Item perlengkapan tidak ditemukan.');
+			redirect('Perlengkapan');
+		}
+
+		if ($this->db->where('perlengkapan_id', $item_id)->count_all_results('input_transaksi') > 0) {
+			$this->session->set_flashdata('lumina_err', 'Item "' . $item->nama_perlengkapan . '" tidak dapat dihapus karena sudah dipakai pada transaksi. Nonaktifkan saja.');
+			redirect('Perlengkapan');
+		}
+
+		if ((float) $item->qty_awal > 0 || (float) $item->nilai_awal > 0) {
+			$this->session->set_flashdata('lumina_err', 'Item "' . $item->nama_perlengkapan . '" masih memiliki stok awal. Nolkan qty dan nilai awal terlebih dahulu atau nonaktifkan item.');
+			redirect('Perlengkapan');
+		}
+
+		$this->db->where('id', $item_id)->delete('perlengkapan');
+		$this->session->set_flashdata('lumina_ok', 'Item perlengkapan "' . $item->nama_perlengkapan . '" berhasil dihapus.');
+		redirect('Perlengkapan');
 	}
 }

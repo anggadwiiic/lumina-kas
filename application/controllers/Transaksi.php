@@ -29,6 +29,34 @@ class Transaksi extends Auth_Controller
 			->get()
 			->result_array();
 
+		// Bangun Ringkasan Jurnal (Debet / Kredit) per transaksi sesuai kolom V pada sheet Input Transaksi Excel
+		$ringkasan_map = array();
+		if ( ! empty($rows)) {
+			$trx_ids = array_map('intval', array_column($rows, 'id'));
+			$jurnal_lines = $this->db
+				->select('ju.transaksi_id, ka.nama_akun, d.debet, d.kredit')
+				->from('jurnal_umum AS ju')
+				->join('detail_jurnal_umum AS d', 'd.jurnal_umum_id = ju.id', 'inner')
+				->join('kode_akun AS ka', 'ka.id = d.akun_id', 'left')
+				->where_in('ju.transaksi_id', $trx_ids)
+				->order_by('ju.transaksi_id', 'ASC')
+				->order_by('d.baris_ke', 'ASC')
+				->get()
+				->result_array();
+
+			foreach ($jurnal_lines as $jl) {
+				$tid = (int) $jl['transaksi_id'];
+				$sisi = ((float) $jl['debet'] > 0.0) ? 'D' : 'K';
+				$ringkasan_map[$tid][] = $jl['nama_akun'] . ' (' . $sisi . ')';
+			}
+		}
+
+		foreach ($rows as &$r) {
+			$tid = (int) $r['id'];
+			$r['ringkasan_jurnal'] = isset($ringkasan_map[$tid]) ? implode(' / ', $ringkasan_map[$tid]) : '-';
+		}
+		unset($r);
+
 		$data = array(
 			'title'      => 'Input Transaksi',
 			'breadcrumb' => 'Input Transaksi',
@@ -98,6 +126,57 @@ class Transaksi extends Auth_Controller
 		$user_id = $this->session->userdata('user_id');
 
 		$result = $this->Lumina_transaksi_model->simpan_transaksi($payload, $user_id, $periode['tgl_lap']);
+		return $this->json_response($result, $result['ok'] ? 200 : 422);
+	}
+
+	/**
+	 * Endpoint AJAX untuk membatalkan transaksi secara langsung dari Riwayat Transaksi
+	 * dengan membuat jurnal pembalik (COR) otomatis sesuai aturan Excel.
+	 */
+	public function batalkan()
+	{
+		$this->authorize('input_transaksi', 'tambah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			return $this->json_response(array(
+				'ok'     => FALSE,
+				'errors' => array('Metode request tidak valid.'),
+			), 405);
+		}
+
+		$trx_id = (int) $this->input->post('trx_id');
+		$asal = $this->db->get_where('input_transaksi', array('id' => $trx_id))->row();
+		if ( ! $asal) {
+			return $this->json_response(array(
+				'ok'     => FALSE,
+				'errors' => array('Transaksi yang dipilih tidak ditemukan.'),
+			), 404);
+		}
+
+		$cor_rule = $this->db->get_where('jenis_transaksi', array('token_debet' => '@REV', 'aktif' => 1))->row();
+		if ( ! $cor_rule) {
+			return $this->json_response(array(
+				'ok'     => FALSE,
+				'errors' => array('Aturan pembatalan (COR) belum tersedia.'),
+			), 500);
+		}
+
+		$periode = $this->get_active_periode();
+		$user_id = $this->session->userdata('user_id');
+
+		$payload = array(
+			'jenis_transaksi_id' => (int) $cor_rule->id,
+			'tanggal'            => $asal->tanggal,
+			'nominal'            => 0,
+			'keterangan'         => 'Pembatalan ' . $asal->id_transaksi,
+			'ref_id'             => (int) $asal->id,
+			'konfirmasi_ganda'   => 1,
+		);
+
+		$result = $this->Lumina_transaksi_model->simpan_transaksi($payload, $user_id, $periode['tgl_lap']);
+		if ($result['ok']) {
+			$this->session->set_flashdata('lumina_ok', 'Transaksi ' . $asal->id_transaksi . ' berhasil dibatalkan (' . $result['id_transaksi'] . ').');
+		}
 		return $this->json_response($result, $result['ok'] ? 200 : 422);
 	}
 

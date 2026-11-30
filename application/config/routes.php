@@ -9,7 +9,7 @@ $route['(?i:login)'] = 'Auth';
 $route['(?i:logout)'] = 'Auth/logout';
 $route['(?i:home|dashboard)'] = 'Dashboard';
 
-$route['(?i:transaksi)/(tambah|simpan|perlengkapan_info)'] = 'Transaksi/$1';
+$route['(?i:transaksi)/(tambah|simpan|batalkan|perlengkapan_info)'] = 'Transaksi/$1';
 $route['(?i:transaksi)'] = 'Transaksi';
 $route['(?i:jurnal)'] = 'Jurnal';
 

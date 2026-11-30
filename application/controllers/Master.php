@@ -67,11 +67,9 @@ class Master extends Auth_Controller
 
 		$kode_akun = trim((string) $this->input->post('kode_akun', TRUE));
 		$nama_akun = trim((string) $this->input->post('nama_akun', TRUE));
-		$pos_saldo = trim((string) $this->input->post('pos_saldo', TRUE));
-		$pos_laporan = trim((string) $this->input->post('pos_laporan', TRUE));
+		$pos_saldo_in = trim((string) $this->input->post('pos_saldo', TRUE));
+		$pos_laporan_in = trim((string) $this->input->post('pos_laporan', TRUE));
 		$kelas = trim((string) $this->input->post('kelas', TRUE));
-		$pilihan_pendapatan = $this->input->post('pilihan_pendapatan') ? 1 : 0;
-		$pilihan_beban = $this->input->post('pilihan_beban') ? 1 : 0;
 		$aktif = $this->input->post('aktif') ? 1 : 0;
 
 		if ($kode_akun === '' || $nama_akun === '') {
@@ -79,13 +77,31 @@ class Master extends Auth_Controller
 			redirect('KodeAkun');
 		}
 
+		$pos_saldo = in_array($pos_saldo_in, array('DEBET', 'KREDIT', '-'), TRUE) ? $pos_saldo_in : 'DEBET';
+		$pos_laporan = in_array($pos_laporan_in, array('NERACA', 'LABA RUGI', 'LAPORAN PERUBAHAN EKUITAS', '-'), TRUE) ? $pos_laporan_in : 'NERACA';
 		$grup = $this->Lumina_report_model->classify_grup($kode_akun, $pos_saldo);
+
+		// Penentuan otomatis pilihan dropdown Input Transaksi (sesuai Excel):
+		// Kecualikan akun otomatis (Penyusutan, Perlengkapan, Penjualan Aset Tetap), dan pertahankan flag bawaan saat edit jika pos tidak berubah.
+		$existing = ($id > 0) ? $this->db->get_where('kode_akun', array('id' => $id))->row() : NULL;
+		if ($existing && $existing->pos_laporan === $pos_laporan && $existing->pos_saldo === $pos_saldo) {
+			$pilihan_pendapatan = (int) $existing->pilihan_pendapatan;
+			$pilihan_beban = (int) $existing->pilihan_beban;
+		} else {
+			$nama_lower = strtolower($nama_akun);
+			$is_auto_akun = (strpos($nama_lower, 'penyusutan') !== FALSE)
+				|| (strpos($nama_lower, 'perlengkapan') !== FALSE)
+				|| (strpos($nama_lower, 'penjualan aset') !== FALSE);
+
+			$pilihan_pendapatan = ($pos_laporan === 'LABA RUGI' && $pos_saldo === 'KREDIT' && ! $is_auto_akun) ? 1 : 0;
+			$pilihan_beban = ($pos_laporan === 'LABA RUGI' && $pos_saldo === 'DEBET' && ! $is_auto_akun) ? 1 : 0;
+		}
 
 		$data = array(
 			'kode_akun'          => $kode_akun,
 			'nama_akun'          => $nama_akun,
-			'pos_saldo'          => in_array($pos_saldo, array('DEBET', 'KREDIT', '-'), TRUE) ? $pos_saldo : 'DEBET',
-			'pos_laporan'        => in_array($pos_laporan, array('NERACA', 'LABA RUGI', 'LAPORAN PERUBAHAN EKUITAS', '-'), TRUE) ? $pos_laporan : 'NERACA',
+			'pos_saldo'          => $pos_saldo,
+			'pos_laporan'        => $pos_laporan,
 			'grup'               => $grup,
 			'kelas'              => $kelas !== '' ? $kelas : 'LAIN',
 			'pilihan_pendapatan' => $pilihan_pendapatan,
@@ -370,6 +386,185 @@ class Master extends Auth_Controller
 		}
 
 		redirect('SaldoAwal');
+	}
+
+	/**
+	 * Hapus Kode Akun secara permanen hanya jika belum pernah dipakai pada transaksi, jurnal,
+	 * saldo awal bernilai, rekening kas/bank, aset, perlengkapan, maupun anggaran.
+	 *
+	 * @param int $id ID kode akun target.
+	 */
+	public function hapus_akun($id)
+	{
+		$this->authorize('kode_akun', 'hapus');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KodeAkun');
+		}
+
+		$akun_id = (int) $id;
+		$akun = $akun_id > 0 ? $this->db->get_where('kode_akun', array('id' => $akun_id))->row() : NULL;
+		if ( ! $akun) {
+			$this->session->set_flashdata('lumina_err', 'Kode akun tidak ditemukan.');
+			redirect('KodeAkun');
+		}
+
+		$alasan = $this->_cek_relasi_kode_akun($akun_id);
+		if ($alasan !== NULL) {
+			$this->session->set_flashdata('lumina_err', 'Kode akun ' . $akun->kode_akun . ' tidak dapat dihapus karena ' . $alasan . '. Nonaktifkan saja jika tidak dipakai.');
+			redirect('KodeAkun');
+		}
+
+		$this->db->trans_start();
+		$this->db->where('akun_id', $akun_id)->delete('saldo_awal_akun');
+		$this->db->where('id', $akun_id)->delete('kode_akun');
+		$this->db->trans_complete();
+
+		if ($this->db->trans_status() === FALSE) {
+			$this->session->set_flashdata('lumina_err', 'Gagal menghapus kode akun ' . $akun->kode_akun . '.');
+		} else {
+			$this->session->set_flashdata('lumina_ok', 'Kode akun ' . $akun->kode_akun . ' berhasil dihapus.');
+		}
+
+		redirect('KodeAkun');
+	}
+
+	/**
+	 * Hapus Kode Bantu (Pelanggan/Pemasok) hanya jika belum pernah dipakai pada transaksi,
+	 * jurnal, piutang/utang, maupun saldo awal pihak bernilai.
+	 *
+	 * @param int $id ID kode bantu target.
+	 */
+	public function hapus_bantu($id)
+	{
+		$this->authorize('kode_bantu', 'hapus');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KodeBantu');
+		}
+
+		$bantu_id = (int) $id;
+		$bantu = $bantu_id > 0 ? $this->db->get_where('kode_bantu', array('id' => $bantu_id))->row() : NULL;
+		if ( ! $bantu) {
+			$this->session->set_flashdata('lumina_err', 'Data pihak tidak ditemukan.');
+			redirect('KodeBantu');
+		}
+
+		$alasan = $this->_cek_relasi_kode_bantu($bantu_id);
+		if ($alasan !== NULL) {
+			$this->session->set_flashdata('lumina_err', 'Pihak ' . $bantu->kode_bantu . ' tidak dapat dihapus karena ' . $alasan . '. Nonaktifkan saja jika tidak dipakai.');
+			redirect('KodeBantu');
+		}
+
+		$this->db->trans_start();
+		$this->db->where('kode_bantu_id', $bantu_id)->delete('saldo_awal_bantu');
+		$this->db->where('id', $bantu_id)->delete('kode_bantu');
+		$this->db->trans_complete();
+
+		if ($this->db->trans_status() === FALSE) {
+			$this->session->set_flashdata('lumina_err', 'Gagal menghapus pihak ' . $bantu->kode_bantu . '.');
+		} else {
+			$this->session->set_flashdata('lumina_ok', 'Pihak ' . $bantu->kode_bantu . ' berhasil dihapus.');
+		}
+
+		redirect('KodeBantu');
+	}
+
+	/**
+	 * Periksa apakah Kode Akun masih direferensikan oleh tabel operasional/akuntansi lain.
+	 *
+	 * @param int $akun_id ID kode akun.
+	 * @return string|null Deskripsi relasi yang masih ada, atau NULL jika aman dihapus.
+	 */
+	private function _cek_relasi_kode_akun($akun_id)
+	{
+		if ($this->db->where('akun_id', $akun_id)->count_all_results('detail_jurnal_umum') > 0) {
+			return 'sudah tercatat di Jurnal Umum';
+		}
+		$dipakai_trx = $this->db
+			->group_start()
+				->where('akun_lawan_id', $akun_id)
+				->or_where('rincian_akun_id', $akun_id)
+			->group_end()
+			->count_all_results('input_transaksi');
+		if ($dipakai_trx > 0) {
+			return 'sudah digunakan pada Input Transaksi';
+		}
+		if ($this->db->where('akun_id', $akun_id)->count_all_results('rekening_kas_bank') > 0) {
+			return 'terhubung dengan Rekening Kas/Bank';
+		}
+		$dipakai_plk = $this->db
+			->group_start()
+				->where('akun_stok_id', $akun_id)
+				->or_where('akun_beban_id', $akun_id)
+			->group_end()
+			->count_all_results('perlengkapan');
+		if ($dipakai_plk > 0) {
+			return 'terhubung dengan item Perlengkapan';
+		}
+		$dipakai_kat = $this->db
+			->group_start()
+				->where('akun_aset_id', $akun_id)
+				->or_where('akun_akumulasi_id', $akun_id)
+				->or_where('akun_beban_susut_id', $akun_id)
+			->group_end()
+			->count_all_results('kategori_aset');
+		if ($dipakai_kat > 0) {
+			return 'terhubung dengan Kategori Aset';
+		}
+		$dipakai_aset = $this->db
+			->group_start()
+				->where('akun_aset_id', $akun_id)
+				->or_where('akun_akumulasi_id', $akun_id)
+				->or_where('akun_beban_id', $akun_id)
+			->group_end()
+			->count_all_results('daftar_aset_tetap');
+		if ($dipakai_aset > 0) {
+			return 'terhubung dengan Daftar Aset Tetap';
+		}
+		if ($this->db->where('akun_id', $akun_id)->count_all_results('anggaran') > 0) {
+			return 'sudah memiliki data Anggaran';
+		}
+		$saldo_nonzero = $this->db
+			->where('akun_id', $akun_id)
+			->group_start()
+				->where('debet !=', 0)
+				->or_where('kredit !=', 0)
+			->group_end()
+			->count_all_results('saldo_awal_akun');
+		if ($saldo_nonzero > 0) {
+			return 'memiliki nominal Saldo Awal';
+		}
+
+		return NULL;
+	}
+
+	/**
+	 * Periksa apakah Kode Bantu masih direferensikan oleh transaksi, faktur, jurnal, atau saldo awal bernilai.
+	 *
+	 * @param int $bantu_id ID kode bantu.
+	 * @return string|null Deskripsi relasi yang masih ada, atau NULL jika aman dihapus.
+	 */
+	private function _cek_relasi_kode_bantu($bantu_id)
+	{
+		if ($this->db->where('kode_bantu_id', $bantu_id)->count_all_results('detail_jurnal_umum') > 0) {
+			return 'sudah tercatat di Jurnal Umum';
+		}
+		if ($this->db->where('kode_bantu_id', $bantu_id)->count_all_results('input_transaksi') > 0) {
+			return 'sudah digunakan pada Input Transaksi';
+		}
+		if ($this->db->where('kode_bantu_id', $bantu_id)->count_all_results('piutang_utang') > 0) {
+			return 'memiliki riwayat faktur Piutang/Utang';
+		}
+		$saldo_nonzero = $this->db
+			->where('kode_bantu_id', $bantu_id)
+			->where('saldo_awal !=', 0)
+			->count_all_results('saldo_awal_bantu');
+		if ($saldo_nonzero > 0) {
+			return 'memiliki nominal Saldo Awal Pihak';
+		}
+
+		return NULL;
 	}
 
 	private function _render($view, $data)

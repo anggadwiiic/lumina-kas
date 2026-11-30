@@ -26,12 +26,17 @@ class Dashboard extends Auth_Controller
 
 		$neraca = $this->Lumina_report_model->get_neraca($tgl_awal, $periode['tgl_mulai'], $periode['tgl_lap']);
 		$laba_rugi = $this->Lumina_report_model->get_laba_rugi($tgl_awal, $periode['tgl_mulai'], $periode['tgl_lap']);
+		$hari_peringatan = ($pengaturan && (int) $pengaturan->hari_peringatan_jatuh_tempo > 0)
+			? (int) $pengaturan->hari_peringatan_jatuh_tempo
+			: 7;
+		$tempo_alert = $this->Lumina_report_model->get_ringkasan_tempo($hari_peringatan);
 
 		$data = array(
-			'title'      => 'Beranda',
-			'breadcrumb' => 'Beranda',
-			'pengaturan' => $pengaturan,
-			'periode'    => $periode,
+			'title'       => 'Beranda',
+			'breadcrumb'  => 'Beranda',
+			'pengaturan'  => $pengaturan,
+			'periode'     => $periode,
+			'tempo_alert' => $tempo_alert,
 			'keuangan'   => array(
 				'total_aset'        => $neraca['total_aset'],
 				'total_aset_lancar' => $neraca['total_aset_lancar'],

@@ -784,4 +784,78 @@ class Lumina_report_model extends CI_Model
 
 		return $map;
 	}
+
+	/**
+	 * Hitung status peringatan jatuh tempo untuk satu baris faktur piutang/utang.
+	 *
+	 * @param array       $row             Data faktur (status_faktur, sisa, jatuh_tempo).
+	 * @param int         $hari_peringatan Ambang hari peringatan sebelum jatuh tempo (default 7).
+	 * @param string|null $tgl_acuan       Tanggal acuan YYYY-MM-DD (default hari ini WIB).
+	 * @return array{level: string, label: string}
+	 */
+	public function hitung_status_tempo($row, $hari_peringatan = 7, $tgl_acuan = NULL)
+	{
+		$hari_peringatan = max(1, (int) $hari_peringatan);
+		$tgl_acuan = $tgl_acuan ? $tgl_acuan : date('Y-m-d');
+		$status = isset($row['status_faktur']) ? strtoupper((string) $row['status_faktur']) : '';
+		$sisa = isset($row['sisa']) ? (float) $row['sisa'] : 0.0;
+		$jatuh_tempo = isset($row['jatuh_tempo']) ? trim((string) $row['jatuh_tempo']) : '';
+
+		if ($status === 'LUNAS' || $sisa <= 0.0) {
+			return array('level' => 'done', 'label' => 'Selesai');
+		}
+
+		if ($jatuh_tempo === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $jatuh_tempo)) {
+			return array('level' => 'none', 'label' => 'Tanpa Tempo');
+		}
+
+		$selisih_hari = (int) floor((strtotime($jatuh_tempo) - strtotime($tgl_acuan)) / 86400);
+
+		if ($selisih_hari < 0) {
+			return array('level' => 'overdue', 'label' => 'Lewat ' . abs($selisih_hari) . ' Hari');
+		}
+		if ($selisih_hari === 0) {
+			return array('level' => 'due_soon', 'label' => 'Jatuh Tempo Hari Ini');
+		}
+		if ($selisih_hari <= $hari_peringatan) {
+			return array('level' => 'due_soon', 'label' => 'H-' . $selisih_hari . ' Tempo');
+		}
+
+		return array('level' => 'ok', 'label' => 'Aman (' . $selisih_hari . ' hr)');
+	}
+
+	/**
+	 * Ambil ringkasan jumlah faktur piutang/utang yang lewat atau mendekati jatuh tempo.
+	 *
+	 * @param int         $hari_peringatan Ambang hari peringatan dari pengaturan.
+	 * @param string|null $tgl_acuan       Tanggal acuan YYYY-MM-DD (default hari ini WIB).
+	 * @return array{lewat: int, mendekati: int, batas_hari: int}
+	 */
+	public function get_ringkasan_tempo($hari_peringatan = 7, $tgl_acuan = NULL)
+	{
+		$hari_peringatan = max(1, (int) $hari_peringatan);
+		$rows = $this->db
+			->select('jatuh_tempo, status_faktur, (nilai_faktur - nilai_dibayar) AS sisa')
+			->from('piutang_utang')
+			->where('status_faktur !=', 'LUNAS')
+			->get()
+			->result_array();
+
+		$lewat = 0;
+		$mendekati = 0;
+		foreach ($rows as $r) {
+			$info = $this->hitung_status_tempo($r, $hari_peringatan, $tgl_acuan);
+			if ($info['level'] === 'overdue') {
+				$lewat++;
+			} elseif ($info['level'] === 'due_soon') {
+				$mendekati++;
+			}
+		}
+
+		return array(
+			'lewat'      => $lewat,
+			'mendekati'  => $mendekati,
+			'batas_hari' => $hari_peringatan,
+		);
+	}
 }

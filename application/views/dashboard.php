@@ -88,6 +88,7 @@ $kpi_cards = array(
                   <div class="d-flex align-items-center flex-wrap mb-1" style="gap: 0.5rem;">
                     <h2 class="h3 mb-0" style="color: #0f172a;"><?= html_escape($pengaturan ? $pengaturan->nama_perusahaan : 'LUMINA') ?></h2>
                     <span class="badge <?= $keuangan['seimbang'] ? 'badge-success' : 'badge-danger' ?>">
+                      <i class="fas <?= $keuangan['seimbang'] ? 'fa-check-circle' : 'fa-exclamation-circle' ?>" aria-hidden="true"></i>
                       Neraca: <?= $keuangan['seimbang'] ? 'SEIMBANG' : 'TIDAK SEIMBANG' ?>
                     </span>
                   </div>
@@ -99,7 +100,7 @@ $kpi_cards = array(
                   </p>
                 </div>
                 <div class="col-lg-7">
-                  <form method="post" action="<?= site_url('Dashboard/set_periode') ?>" class="form-row align-items-end justify-content-lg-end lumina-submit-lock">
+                  <form method="post" action="<?= site_url('Dashboard/set_periode') ?>" class="form-row align-items-end justify-content-lg-end lumina-submit-lock" data-no-confirm="true">
                     <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                     <div class="col-12 col-sm-3 mb-2 mb-sm-0">
                       <label class="form-control-label text-xs mb-1" for="periode-tanggal">Tanggal</label>
@@ -127,6 +128,27 @@ $kpi_cards = array(
           </div>
         </div>
       </div>
+
+      <?php if ( ! empty($tempo_alert) && ($tempo_alert['lewat'] > 0 || $tempo_alert['mendekati'] > 0)): ?>
+        <?php
+          $is_overdue = $tempo_alert['lewat'] > 0;
+          $alert_parts = array();
+          if ($tempo_alert['lewat'] > 0) {
+            $alert_parts[] = $tempo_alert['lewat'] . ' faktur lewat jatuh tempo';
+          }
+          if ($tempo_alert['mendekati'] > 0) {
+            $alert_parts[] = $tempo_alert['mendekati'] . ' faktur mendekati tempo (<= ' . (int) $tempo_alert['batas_hari'] . ' hari)';
+          }
+        ?>
+        <div class="alert <?= $is_overdue ? 'alert-danger' : 'alert-warning' ?> d-flex flex-wrap align-items-center justify-content-between mb-4" data-persist="true" role="status" style="gap: 0.75rem;">
+          <div>
+            <strong>Peringatan Jatuh Tempo:</strong> <?= html_escape(implode(', ', $alert_parts)) ?>.
+          </div>
+          <?php if (rbac_can('piutang_utang', 'lihat')): ?>
+            <a href="<?= site_url('PiutangUtang') ?>" class="btn btn-sm btn-white font-weight-bold">Lihat Piutang &amp; Utang</a>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
 
       <div class="d-flex flex-wrap align-items-baseline justify-content-between mb-3" style="gap: 0.25rem;">
         <h2 class="h4 font-weight-bold mb-0" style="color: #0f172a;">Ringkasan Keuangan</h2>

@@ -64,14 +64,15 @@
                                 <?= ($val && $val !== '-') ? date('d/m/Y', strtotime($val)) : '-' ?>
                               <?php elseif ($type === 'badge'): ?>
                                 <?php
-                                  $ok_values = array('OK', 'Aktif', 'LUNAS', 'Diposting', 'SEIMBANG');
-                                  $warn_values = array('SEBAGIAN', 'Belum', 'ADJ');
+                                  $ok_values = array('OK', 'Aktif', 'LUNAS', 'Diposting', 'SEIMBANG', 'Selesai');
+                                  $warn_values = array('SEBAGIAN', 'Belum', 'ADJ', 'Jatuh Tempo Hari Ini');
+                                  $val_str = (string) $val;
                                   $badge_cls = 'badge-secondary';
-                                  if (in_array((string) $val, $ok_values, TRUE)) {
+                                  if (in_array($val_str, $ok_values, TRUE)) {
                                     $badge_cls = 'badge-success';
-                                  } elseif (in_array((string) $val, $warn_values, TRUE)) {
+                                  } elseif (in_array($val_str, $warn_values, TRUE) || strpos($val_str, 'H-') === 0) {
                                     $badge_cls = 'badge-warning';
-                                  } elseif (in_array((string) $val, array('DIBATALKAN', 'BELUM LUNAS', 'Tidak Digunakan', 'Nonaktif', 'COR'), TRUE)) {
+                                  } elseif (in_array($val_str, array('DIBATALKAN', 'BELUM LUNAS', 'Tidak Digunakan', 'Nonaktif', 'COR'), TRUE) || strpos($val_str, 'Lewat ') === 0) {
                                     $badge_cls = 'badge-danger';
                                   }
                                 ?>
