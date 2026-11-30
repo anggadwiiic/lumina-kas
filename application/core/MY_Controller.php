@@ -38,6 +38,26 @@ class Auth_Controller extends MY_Controller
 
 			redirect('Auth');
 		}
+
+		// Pastikan akun yang sedang login masih berstatus aktif di database (real-time revocation saat dinonaktifkan Owner)
+		$uid = (int) $this->session->userdata('user_id');
+		$aktif_row = $uid > 0
+			? $this->db->select('aktif')->get_where('users', array('id' => $uid))->row()
+			: NULL;
+
+		if ( ! $aktif_row || (int) $aktif_row->aktif !== 1) {
+			$this->session->sess_destroy();
+			if ($this->input->is_ajax_request()) {
+				$this->json_response(array(
+					'status'   => 'danger',
+					'message'  => 'Akun Anda telah dinonaktifkan. Hubungi Owner.',
+					'redirect' => site_url('Auth'),
+				), 401)->_display();
+				exit;
+			}
+
+			redirect('Auth');
+		}
 	}
 
 	protected function authorize($kode_modul, $aksi = 'lihat')

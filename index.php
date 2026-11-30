@@ -1,5 +1,10 @@
 <?php
 /**
+ * Pastikan seluruh timestamp aplikasi (termasuk login_terakhir dan jurnal) menggunakan WIB (UTC+7).
+ */
+date_default_timezone_set('Asia/Jakarta');
+
+/**
  * CodeIgniter
  *
  * An open source application development framework for PHP
