@@ -38,15 +38,19 @@
               </div>
               <div class="col-md-2 col-sm-6 mb-3">
                 <label class="form-control-label text-xs" for="user-pass">Kata Sandi</label>
-                <input type="password" name="password" id="user-pass" class="form-control form-control-sm" placeholder="Min. 6 karakter" <?= $item ? '' : 'required' ?>>
+                <div class="input-group input-group-sm">
+                  <input type="password" name="password" id="user-pass" class="form-control form-control-sm" placeholder="Min. 6 karakter" <?= $item ? '' : 'required' ?>>
+                  <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-secondary" id="toggle-user-pass" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+                      <i class="fas fa-eye" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
             <div class="d-flex flex-wrap align-items-center mt-2" style="gap: 1rem;">
-              <label class="mb-0 text-sm">
-                <input type="checkbox" name="aktif" value="1" <?= ( ! $item || (int) $item->aktif === 1) ? 'checked' : '' ?>> Akun Aktif
-              </label>
-              <small style="color: #475569;">Kosongkan kata sandi saat mengubah user jika tidak ingin mengganti password.</small>
+              <small style="color: #475569;">Kosongkan kata sandi saat mengubah user jika tidak ingin mengganti password. Status aktif/nonaktif akun diatur melalui menu aksi pada daftar pengguna.</small>
               <div class="ml-auto d-flex" style="gap: 0.5rem;">
                 <button type="submit" class="btn btn-primary btn-sm">Simpan User</button>
                 <a href="<?= site_url('Users') ?>" class="btn btn-outline-secondary btn-sm">Batal</a>
@@ -56,3 +60,22 @@
         </div>
       </div>
     </div>
+    <script>
+      (function() {
+        var toggleBtn = document.getElementById('toggle-user-pass');
+        var passInput = document.getElementById('user-pass');
+        if (!toggleBtn || !passInput) return;
+        toggleBtn.addEventListener('click', function() {
+          var isHidden = passInput.type === 'password';
+          passInput.type = isHidden ? 'text' : 'password';
+          var icon = toggleBtn.querySelector('i');
+          if (icon) {
+            icon.classList.toggle('fa-eye', !isHidden);
+            icon.classList.toggle('fa-eye-slash', isHidden);
+          }
+          var label = isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
+          toggleBtn.setAttribute('aria-label', label);
+          toggleBtn.setAttribute('title', label);
+        });
+      })();
+    </script>

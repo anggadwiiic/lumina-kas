@@ -15,7 +15,7 @@ class Users extends Auth_Controller
 	public function index()
 	{
 		$rows = $this->db
-			->select('u.id, u.role_id, u.username, u.nama_lengkap, u.email, r.nama_role, u.aktif, u.login_terakhir')
+			->select('u.id, u.role_id, u.username, u.nama_lengkap, u.email, r.kode_role, r.nama_role, u.aktif, u.login_terakhir')
 			->from('users AS u')
 			->join('roles AS r', 'r.id = u.role_id', 'left')
 			->order_by('u.id', 'ASC')
@@ -87,7 +87,6 @@ class Users extends Auth_Controller
 		$email = trim((string) $this->input->post('email', TRUE));
 		$role_id = (int) $this->input->post('role_id');
 		$password = (string) $this->input->post('password');
-		$aktif = $this->input->post('aktif') ? 1 : 0;
 
 		if ($username === '' || $nama_lengkap === '' || $role_id <= 0) {
 			$this->session->set_flashdata('lumina_err', 'Username, nama lengkap, dan role wajib diisi.');
@@ -99,7 +98,6 @@ class Users extends Auth_Controller
 			'username'     => $username,
 			'nama_lengkap' => $nama_lengkap,
 			'email'        => $email !== '' ? $email : NULL,
-			'aktif'        => $aktif,
 		);
 
 		if ($id > 0) {
@@ -118,11 +116,85 @@ class Users extends Auth_Controller
 				$this->session->set_flashdata('lumina_err', 'Username ' . $username . ' sudah digunakan.');
 				redirect('Users');
 			}
+			$data['aktif'] = 1;
 			$data['password_hash'] = password_hash($password, PASSWORD_BCRYPT);
 			$this->db->insert('users', $data);
 			$this->session->set_flashdata('lumina_ok', 'User baru berhasil ditambahkan.');
 		}
 
+		redirect('Users');
+	}
+
+	/**
+	 * Mengubah status aktif/nonaktif akun user non-owner dengan proteksi akun yang sedang login.
+	 * Mendukung permintaan AJAX JSON maupun POST standar.
+	 *
+	 * @param int $id ID user target.
+	 */
+	public function toggle_status($id)
+	{
+		$this->authorize('manajemen_user', 'ubah');
+		$is_ajax = $this->input->is_ajax_request();
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('Users');
+		}
+
+		$user_id = (int) $id;
+		$respond_error = function($msg, $code = 400) use ($is_ajax) {
+			if ($is_ajax) {
+				return $this->json_response(array(
+					'status'    => 'danger',
+					'message'   => $msg,
+					'csrf_hash' => $this->security->get_csrf_hash(),
+				), $code);
+			}
+			$this->session->set_flashdata('lumina_err', $msg);
+			redirect('Users');
+		};
+
+		if ($user_id <= 0) {
+			return $respond_error('User tidak valid.', 400);
+		}
+
+		if ($user_id === (int) $this->session->userdata('user_id')) {
+			return $respond_error('Anda tidak dapat menonaktifkan akun yang sedang digunakan.', 403);
+		}
+
+		$user = $this->db
+			->select('u.id, u.username, u.aktif, r.kode_role')
+			->from('users AS u')
+			->join('roles AS r', 'r.id = u.role_id', 'left')
+			->where('u.id', $user_id)
+			->limit(1)
+			->get()
+			->row();
+
+		if ( ! $user) {
+			return $respond_error('User tidak ditemukan.', 404);
+		}
+
+		if (strtolower((string) $user->kode_role) === 'owner') {
+			return $respond_error('Akun Owner tidak dapat dinonaktifkan.', 403);
+		}
+
+		$next_status = ((int) $user->aktif === 1) ? 0 : 1;
+		$this->db->where('id', $user_id)->update('users', array('aktif' => $next_status));
+
+		$pesan = $next_status === 1
+			? 'Akun user ' . $user->username . ' berhasil diaktifkan.'
+			: 'Akun user ' . $user->username . ' berhasil dinonaktifkan.';
+
+		if ($is_ajax) {
+			return $this->json_response(array(
+				'status'    => 'success',
+				'message'   => $pesan,
+				'aktif'     => $next_status,
+				'csrf_hash' => $this->security->get_csrf_hash(),
+			));
+		}
+
+		$this->session->set_flashdata('lumina_ok', $pesan);
 		redirect('Users');
 	}
 }
