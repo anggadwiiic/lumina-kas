@@ -1,4 +1,4 @@
-# LUMINA - Sistem Informasi Akuntansi dan Arus Kas UMKM
+# LUMINA - Lucka Management Information & Accounting
 
 Aplikasi ini merupakan sistem akuntansi dan manajemen keuangan UMKM yang dibangun menggunakan CodeIgniter 3, PHP 8.1+, dan MySQL. Aplikasi ini dirancang untuk mencatat transaksi operasional, membentuk jurnal umum otomatis, memantau stok perlengkapan, aset tetap, piutang/utang, serta menghasilkan laporan keuangan. Terdapat dua peran akses: **Admin (Owner)** dan **Karyawan**.
 
