@@ -718,12 +718,44 @@
           var filterColIdx = -1;
           var filterLabel = '';
           var distinctMap = {};
+          var dateColIdx = -1;
+          var sortTextColIdx = -1;
+          var hasSubtotal = allRows.some(function(tr) {
+            return tr.classList.contains('lumina-row-subtotal') || tr.classList.contains('lumina-row-grandtotal');
+          });
+          var headerNames = [];
+
+          function parseIndoDate(text) {
+            var m = String(text || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+            if (!m) return null;
+            var d = parseInt(m[1], 10);
+            var mo = parseInt(m[2], 10) - 1;
+            var y = parseInt(m[3], 10);
+            var hasTime = (typeof m[4] !== 'undefined');
+            var hh = hasTime ? parseInt(m[4], 10) : 0;
+            var mm = hasTime ? parseInt(m[5], 10) : 0;
+            var dt = new Date(y, mo, d, hh, mm, 0, 0);
+            if (isNaN(dt.getTime())) return null;
+            return { ts: dt.getTime(), y: y, mo: mo, d: d, hasTime: hasTime };
+          }
 
           if (headerRow) {
             Array.prototype.slice.call(headerRow.cells).forEach(function(th, idx) {
-              if (filterColIdx !== -1) return;
               var hText = th.textContent.trim().toLowerCase();
-              if (filterKeywords.indexOf(hText) !== -1) {
+              headerNames.push(hText);
+
+              if (sortTextColIdx === -1 && hText !== 'no' && hText !== 'aksi' && hText !== '' && hText !== 'tanggal' && hText !== 'login terakhir') {
+                sortTextColIdx = idx;
+              }
+
+              if (dateColIdx === -1 && (hText === 'tanggal' || hText === 'tgl' || hText === 'login terakhir')) {
+                var hasValidDate = filterableRows.some(function(tr) {
+                  return tr.cells[idx] && parseIndoDate(tr.cells[idx].textContent) !== null;
+                });
+                if (hasValidDate) dateColIdx = idx;
+              }
+
+              if (filterColIdx === -1 && filterKeywords.indexOf(hText) !== -1) {
                 var vals = {};
                 filterableRows.forEach(function(tr) {
                   if (tr.cells[idx] && tr.cells.length === headerRow.cells.length) {
@@ -740,6 +772,9 @@
               }
             });
           }
+
+          var isLedgerTable = (headerNames.indexOf('saldo') !== -1 && headerNames.indexOf('debet') !== -1 && headerNames.indexOf('kredit') !== -1);
+          var allowSortAndPeriod = !hasSubtotal && !isLedgerTable && wrapEl.dataset.noSort !== 'true';
 
           var toolbar = document.createElement('div');
           toolbar.className = 'lumina-table-toolbar no-print';
@@ -789,6 +824,56 @@
 
             filterWrap.appendChild(filterSelect);
             rightGroup.appendChild(filterWrap);
+          }
+
+          var periodSelect = null;
+          if (allowSortAndPeriod && dateColIdx !== -1) {
+            var periodWrap = document.createElement('div');
+            periodWrap.className = 'lumina-table-filter-wrap';
+            periodSelect = document.createElement('select');
+            periodSelect.className = 'form-control form-control-sm';
+            periodSelect.setAttribute('aria-label', 'Filter rentang waktu');
+            [
+              { val: 'all', label: 'Semua Waktu' },
+              { val: '24h', label: '24 Jam Terakhir' },
+              { val: '7d', label: '7 Hari Terakhir' },
+              { val: '30d', label: '30 Hari Terakhir' }
+            ].forEach(function(item) {
+              var opt = document.createElement('option');
+              opt.value = item.val;
+              opt.textContent = item.label;
+              periodSelect.appendChild(opt);
+            });
+            periodWrap.appendChild(periodSelect);
+            rightGroup.appendChild(periodWrap);
+          }
+
+          var sortSelect = null;
+          if (allowSortAndPeriod && (dateColIdx !== -1 || sortTextColIdx !== -1)) {
+            var sortWrap = document.createElement('div');
+            sortWrap.className = 'lumina-table-filter-wrap';
+            sortSelect = document.createElement('select');
+            sortSelect.className = 'form-control form-control-sm';
+            sortSelect.setAttribute('aria-label', 'Urutkan tabel');
+            var sortOpts = (dateColIdx !== -1)
+              ? [
+                  { val: 'default', label: 'Urutkan: Bawaan' },
+                  { val: 'newest', label: 'Urutkan: Terbaru' },
+                  { val: 'oldest', label: 'Urutkan: Terlama' }
+                ]
+              : [
+                  { val: 'default', label: 'Urutkan: Bawaan' },
+                  { val: 'az', label: 'Urutkan: A - Z' },
+                  { val: 'za', label: 'Urutkan: Z - A' }
+                ];
+            sortOpts.forEach(function(item) {
+              var opt = document.createElement('option');
+              opt.value = item.val;
+              opt.textContent = item.label;
+              sortSelect.appendChild(opt);
+            });
+            sortWrap.appendChild(sortSelect);
+            rightGroup.appendChild(sortWrap);
           }
 
           var limitSelect = null;
@@ -868,10 +953,69 @@
             paginationBar.appendChild(btns);
           }
 
+          filterableRows.forEach(function(tr, idx) {
+            tr.dataset.luminaOrigIdx = String(idx);
+          });
+
+          function sortTableRows() {
+            if (!sortSelect) return;
+            var mode = sortSelect.value;
+            filterableRows.sort(function(a, b) {
+              var origDiff = (parseInt(a.dataset.luminaOrigIdx, 10) || 0) - (parseInt(b.dataset.luminaOrigIdx, 10) || 0);
+              if (mode === 'default') return origDiff;
+              if (dateColIdx !== -1 && (mode === 'newest' || mode === 'oldest')) {
+                var da = a.cells[dateColIdx] ? parseIndoDate(a.cells[dateColIdx].textContent) : null;
+                var db = b.cells[dateColIdx] ? parseIndoDate(b.cells[dateColIdx].textContent) : null;
+                var ta = da ? da.ts : -Infinity;
+                var tb = db ? db.ts : -Infinity;
+                if (ta === tb) return origDiff;
+                return (mode === 'newest') ? (tb - ta) : (ta - tb);
+              }
+              if (sortTextColIdx !== -1 && (mode === 'az' || mode === 'za')) {
+                var sa = a.cells[sortTextColIdx] ? a.cells[sortTextColIdx].textContent.trim().toLowerCase() : '';
+                var sb = b.cells[sortTextColIdx] ? b.cells[sortTextColIdx].textContent.trim().toLowerCase() : '';
+                var cmp = sa.localeCompare(sb, 'id');
+                if (cmp === 0) return origDiff;
+                return (mode === 'az') ? cmp : -cmp;
+              }
+              return origDiff;
+            });
+            var anchorNode = tbody.querySelector('.lumina-row-subtotal, .lumina-row-grandtotal, .lumina-anchor-row');
+            filterableRows.forEach(function(tr) {
+              if (anchorNode) {
+                tbody.insertBefore(tr, anchorNode);
+              } else {
+                tbody.appendChild(tr);
+              }
+            });
+          }
+
+          function matchesPeriod(tr, periodVal) {
+            if (!periodVal || periodVal === 'all' || dateColIdx === -1) return true;
+            var cell = tr.cells[dateColIdx];
+            if (!cell) return false;
+            var parsed = parseIndoDate(cell.textContent);
+            if (!parsed) return false;
+            var now = new Date();
+            if (parsed.hasTime) {
+              var diffMs = now.getTime() - parsed.ts;
+              if (diffMs < 0) return true;
+              var maxMs = (periodVal === '24h') ? 86400000 : ((periodVal === '7d') ? 7 * 86400000 : 30 * 86400000);
+              return diffMs <= maxMs;
+            }
+            var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            var rowDay = new Date(parsed.y, parsed.mo, parsed.d).getTime();
+            var diffDays = Math.floor((todayStart - rowDay) / 86400000);
+            if (diffDays < 0) return true;
+            var maxDays = (periodVal === '24h') ? 0 : ((periodVal === '7d') ? 6 : 29);
+            return diffDays <= maxDays;
+          }
+
           function applyFilter(resetPage) {
             if (resetPage !== false) currentPage = 1;
             var q = searchInput.value.toLowerCase().trim();
             var fVal = filterSelect ? filterSelect.value : '';
+            var pVal = periodSelect ? periodSelect.value : 'all';
             clearBtn.classList.toggle('is-visible', q !== '');
 
             var matchedRows = [];
@@ -886,7 +1030,8 @@
                 var cell = tr.cells[filterColIdx];
                 matchCol = !!(cell && cell.textContent.trim() === fVal);
               }
-              if (matchSearch && matchCol) {
+              var matchTime = matchesPeriod(tr, pVal);
+              if (matchSearch && matchCol && matchTime) {
                 matchedRows.push(tr);
               } else {
                 tr.style.display = 'none';
@@ -906,7 +1051,7 @@
               tr.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
             });
 
-            countPill.textContent = (q !== '' || fVal !== '')
+            countPill.textContent = (q !== '' || fVal !== '' || pVal !== 'all')
               ? totalMatched + ' / ' + filterableRows.length + ' baris'
               : filterableRows.length + ' baris';
 
@@ -921,6 +1066,15 @@
           });
           if (filterSelect) {
             filterSelect.addEventListener('change', function() { applyFilter(true); });
+          }
+          if (periodSelect) {
+            periodSelect.addEventListener('change', function() { applyFilter(true); });
+          }
+          if (sortSelect) {
+            sortSelect.addEventListener('change', function() {
+              sortTableRows();
+              applyFilter(true);
+            });
           }
           if (limitSelect) {
             limitSelect.addEventListener('change', function() { applyFilter(true); });

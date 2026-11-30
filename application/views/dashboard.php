@@ -145,7 +145,7 @@ $kpi_cards = array(
             <strong>Peringatan Jatuh Tempo:</strong> <?= html_escape(implode(', ', $alert_parts)) ?>.
           </div>
           <?php if (rbac_can('piutang_utang', 'lihat')): ?>
-            <a href="<?= site_url('PiutangUtang') ?>" class="btn btn-sm btn-white font-weight-bold">Lihat Piutang &amp; Utang</a>
+            <a href="<?= site_url('PiutangUtang') ?>" class="btn btn-sm font-weight-bold lumina-alert-cta">Lihat Piutang &amp; Utang</a>
           <?php endif; ?>
         </div>
       <?php endif; ?>

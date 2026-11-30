@@ -105,6 +105,19 @@ class Users extends Auth_Controller
 				$data['password_hash'] = password_hash($password, PASSWORD_BCRYPT);
 			}
 			$this->db->where('id', $id)->update('users', $data);
+			if ($id === (int) $this->session->userdata('user_id')) {
+				$role_row = $this->db->get_where('roles', array('id' => $role_id))->row();
+				$sess_update = array(
+					'username'     => $username,
+					'nama_lengkap' => $nama_lengkap,
+					'role_id'      => $role_id,
+				);
+				if ($role_row) {
+					$sess_update['kode_role'] = $role_row->kode_role;
+					$sess_update['nama_role'] = $role_row->nama_role;
+				}
+				$this->session->set_userdata($sess_update);
+			}
 			$this->session->set_flashdata('lumina_ok', 'Data user berhasil diperbarui.');
 		} else {
 			if (strlen($password) < 6) {

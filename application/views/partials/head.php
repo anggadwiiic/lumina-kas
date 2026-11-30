@@ -1084,6 +1084,24 @@
       box-shadow: inset 0 -1px 0 #e2e8f0;
     }
 
+    .lumina-alert-cta,
+    .alert .lumina-alert-cta {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border: 1px solid rgba(15, 23, 42, 0.22) !important;
+      text-decoration: none !important;
+    }
+
+    .lumina-alert-cta:hover,
+    .lumina-alert-cta:focus,
+    .alert .lumina-alert-cta:hover,
+    .alert .lumina-alert-cta:focus {
+      background-color: #0f172a !important;
+      color: #ffffff !important;
+      border-color: #0f172a !important;
+      text-decoration: none !important;
+    }
+
     @media print {
       @page {
         margin: 12mm;

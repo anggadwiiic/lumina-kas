@@ -801,8 +801,8 @@ class Lumina_report_model extends CI_Model
 		$sisa = isset($row['sisa']) ? (float) $row['sisa'] : 0.0;
 		$jatuh_tempo = isset($row['jatuh_tempo']) ? trim((string) $row['jatuh_tempo']) : '';
 
-		if ($status === 'LUNAS' || $sisa <= 0.0) {
-			return array('level' => 'done', 'label' => 'Selesai');
+		if ($status === 'LUNAS' || $status === 'DIBATALKAN' || $sisa <= 0.0) {
+			return array('level' => 'done', 'label' => ($status === 'DIBATALKAN' ? 'Dibatalkan' : 'Selesai'));
 		}
 
 		if ($jatuh_tempo === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $jatuh_tempo)) {
@@ -837,7 +837,7 @@ class Lumina_report_model extends CI_Model
 		$rows = $this->db
 			->select('jatuh_tempo, status_faktur, (nilai_faktur - nilai_dibayar) AS sisa')
 			->from('piutang_utang')
-			->where('status_faktur !=', 'LUNAS')
+			->where_not_in('status_faktur', array('LUNAS', 'DIBATALKAN'))
 			->get()
 			->result_array();
 
