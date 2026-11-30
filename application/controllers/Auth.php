@@ -36,7 +36,7 @@ class Auth extends MY_Controller
 			return $this->json_response(array(
 				'status'  => 'danger',
 				'title'   => 'Data Belum Lengkap',
-				'message' => 'Username dan kata sandi wajib diisi.',
+				'message' => 'Username atau email dan kata sandi wajib diisi.',
 			));
 		}
 
@@ -46,7 +46,7 @@ class Auth extends MY_Controller
 			return $this->json_response(array(
 				'status'  => 'danger',
 				'title'   => 'Gagal Masuk',
-				'message' => 'Username atau kata sandi yang Anda masukkan salah.',
+				'message' => 'Username, email, atau kata sandi yang Anda masukkan salah.',
 			));
 		}
 
