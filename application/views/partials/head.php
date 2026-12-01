@@ -519,12 +519,17 @@
     .lumina-select-input {
       padding-right: 2.1rem !important;
       background-color: #ffffff !important;
+      color: #0f172a !important;
       cursor: pointer;
+      caret-color: transparent;
+      user-select: none;
       text-overflow: ellipsis;
     }
 
     .lumina-select-wrap.is-searchable .lumina-select-input {
       cursor: text;
+      caret-color: auto;
+      user-select: auto;
     }
 
     .lumina-select-wrap.is-open .lumina-select-input {

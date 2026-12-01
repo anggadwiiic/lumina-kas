@@ -140,10 +140,13 @@ foreach ($meta['jenis_transaksi'] as $jt) {
                     <div class="col-md-3 col-sm-6 mb-3">
                       <label class="form-control-label text-xs" for="trx-proyek">Proyek / Kegiatan (Opsional)</label>
                       <select name="proyek_id" id="trx-proyek" class="form-control">
-                        <option value="">Tanpa Proyek</option>
-                        <?php foreach ($meta['proyek_list'] as $pr): ?>
-                          <option value="<?= (int) $pr['id'] ?>"><?= html_escape($pr['nama_proyek']) ?></option>
-                        <?php endforeach; ?>
+                        <?php if (empty($meta['proyek_list'])): ?>
+                          <option value="">Umum / Tanpa Proyek</option>
+                        <?php else: ?>
+                          <?php foreach ($meta['proyek_list'] as $pr): ?>
+                            <option value="<?= (int) $pr['id'] ?>" <?= (int) $pr['proyek_umum_default'] === 1 ? 'selected' : '' ?>><?= html_escape($pr['nama_proyek']) ?></option>
+                          <?php endforeach; ?>
+                        <?php endif; ?>
                       </select>
                     </div>
                   </div>

@@ -28,18 +28,69 @@
               </div>
             </div>
             <div class="card-body">
+              <style>
+                .lumina-trx-table td {
+                  vertical-align: top;
+                  white-space: normal;
+                }
+                .lumina-trx-sub {
+                  font-size: 0.75rem;
+                  color: #475569;
+                  margin-top: 0.15rem;
+                }
+                @media (max-width: 767.98px) {
+                  .lumina-trx-table thead {
+                    display: none;
+                  }
+                  .lumina-trx-table,
+                  .lumina-trx-table tbody,
+                  .lumina-trx-table tr,
+                  .lumina-trx-table td {
+                    display: block;
+                    width: 100%;
+                  }
+                  .lumina-trx-table tbody tr {
+                    border: 1px solid #e2e8f0;
+                    border-radius: 0.5rem;
+                    margin-bottom: 0.75rem;
+                    padding: 0.5rem 0.75rem;
+                    background-color: #ffffff;
+                  }
+                  .lumina-trx-table tbody td {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: flex-start;
+                    gap: 0.75rem;
+                    padding: 0.45rem 0;
+                    border-top: 1px solid #f1f5f9;
+                    text-align: right !important;
+                  }
+                  .lumina-trx-table tbody td:first-child {
+                    border-top: none;
+                  }
+                  .lumina-trx-table tbody td::before {
+                    content: attr(data-label);
+                    font-size: 0.75rem;
+                    font-weight: 600;
+                    color: #475569;
+                    text-align: left;
+                    flex-shrink: 0;
+                  }
+                  .lumina-trx-table .btn-batal-trx {
+                    min-height: 40px;
+                    padding: 0.45rem 0.9rem;
+                  }
+                }
+              </style>
               <div class="table-responsive">
-                <table class="table table-hover align-items-center">
+                <table class="table table-hover align-items-center lumina-trx-table">
                   <thead class="thead-light">
                     <tr>
-                      <th>ID</th>
                       <th>Tanggal</th>
-                      <th>Jenis Transaksi</th>
-                      <th>Bukti</th>
+                      <th>Transaksi &amp; Proyek</th>
                       <th>Keterangan</th>
                       <th>Kas/Bank</th>
-                      <th>Kode Jurnal</th>
-                      <th>Ringkasan Jurnal (D / K)</th>
+                      <th>Jurnal (D / K)</th>
                       <th class="text-right">Nominal</th>
                       <th>Status</th>
                       <?php if (rbac_can('input_transaksi', 'tambah')): ?>
@@ -50,29 +101,37 @@
                   <tbody>
                     <?php if (empty($rows)): ?>
                       <tr>
-                        <td colspan="<?= rbac_can('input_transaksi', 'tambah') ? 11 : 10 ?>" class="text-center py-4" style="color: #475569;">
+                        <td colspan="<?= rbac_can('input_transaksi', 'tambah') ? 8 : 7 ?>" class="text-center py-4" style="color: #475569;">
                           Belum ada transaksi yang dicatat. Klik Tambah Transaksi untuk mencatat transaksi pertama.
                         </td>
                       </tr>
                     <?php endif; ?>
                     <?php foreach ($rows as $r): ?>
                       <tr>
-                        <td><?= html_escape($r['id_transaksi']) ?></td>
-                        <td><?= date('d/m/Y', strtotime($r['tanggal'])) ?></td>
-                        <td><?= html_escape($r['nama_jenis']) ?></td>
-                        <td><?= html_escape($r['no_bukti'] ? $r['no_bukti'] : '-') ?></td>
-                        <td><?= html_escape($r['keterangan']) ?></td>
-                        <td><?= html_escape($r['kas_bank']) ?></td>
-                        <td><span class="badge badge-secondary"><?= html_escape($r['kode_jurnal']) ?></span></td>
-                        <td class="text-xs"><?= html_escape($r['ringkasan_jurnal']) ?></td>
-                        <td class="text-right">Rp <?= number_format((float) $r['nominal_dicatat'], 0, ',', '.') ?></td>
-                        <td>
+                        <td data-label="Tanggal">
+                          <?= date('d/m/Y', strtotime($r['tanggal'])) ?>
+                          <div class="lumina-trx-sub">
+                            <?= html_escape($r['id_transaksi']) ?><?= $r['no_bukti'] ? ' · ' . html_escape($r['no_bukti']) : '' ?>
+                          </div>
+                        </td>
+                        <td data-label="Transaksi &amp; Proyek">
+                          <div class="font-weight-bold" style="color: #0f172a;"><?= html_escape($r['nama_jenis']) ?></div>
+                          <div class="lumina-trx-sub"><?= html_escape($r['nama_proyek'] ? $r['nama_proyek'] : 'Umum / Tanpa Proyek') ?></div>
+                        </td>
+                        <td data-label="Keterangan"><?= html_escape($r['keterangan']) ?></td>
+                        <td data-label="Kas/Bank"><?= html_escape($r['kas_bank']) ?></td>
+                        <td data-label="Jurnal (D / K)">
+                          <span class="badge badge-secondary"><?= html_escape($r['kode_jurnal']) ?></span>
+                          <div class="lumina-trx-sub"><?= html_escape($r['ringkasan_jurnal']) ?></div>
+                        </td>
+                        <td data-label="Nominal" class="text-right font-weight-bold">Rp <?= number_format((float) $r['nominal_dicatat'], 0, ',', '.') ?></td>
+                        <td data-label="Status">
                           <span class="badge <?= $r['status'] === 'OK' ? 'badge-success' : 'badge-danger' ?>">
                             <?= html_escape($r['status']) ?>
                           </span>
                         </td>
                         <?php if (rbac_can('input_transaksi', 'tambah')): ?>
-                          <td class="no-print">
+                          <td data-label="Aksi" class="no-print">
                             <?php if ($r['status'] === 'OK' && $r['kode_jurnal'] !== 'COR'): ?>
                               <button type="button"
                                       class="btn btn-sm btn-outline-danger btn-batal-trx"

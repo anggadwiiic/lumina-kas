@@ -7,12 +7,15 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Operasional extends Auth_Controller
 {
+	/**
+	 * Menampilkan daftar rekening kas tunai dan bank operasional beserta aksi pengelolaan.
+	 */
 	public function kas_bank()
 	{
 		$this->authorize('kas_bank', 'lihat');
 
 		$rows = $this->db
-			->select('r.jenis, ka.kode_akun, ka.nama_akun, r.keterangan, IF(r.rekening_default = 1, "Ya", "Tidak") AS is_default, IF(r.aktif = 1, "Aktif", "Nonaktif") AS status_text')
+			->select('r.id, r.akun_id, r.jenis, ka.kode_akun, ka.nama_akun, r.keterangan, r.rekening_default, r.aktif')
 			->from('rekening_kas_bank AS r')
 			->join('kode_akun AS ka', 'ka.id = r.akun_id', 'left')
 			->order_by('r.jenis', 'ASC')
@@ -20,22 +23,146 @@ class Operasional extends Auth_Controller
 			->get()
 			->result_array();
 
-		$columns = array(
-			array('key' => 'jenis', 'label' => 'Jenis'),
-			array('key' => 'kode_akun', 'label' => 'Kode Akun'),
-			array('key' => 'nama_akun', 'label' => 'Nama Rekening'),
-			array('key' => 'keterangan', 'label' => 'Keterangan'),
-			array('key' => 'is_default', 'label' => 'Default'),
-			array('key' => 'status_text', 'label' => 'Status', 'type' => 'badge'),
+		$this->_render_view('operasional/kas_bank', array(
+			'title'   => 'Kas & Bank',
+			'rows'    => $rows,
+			'periode' => $this->get_active_periode(),
+		));
+	}
+
+	/**
+	 * Formulir untuk menambah atau mengubah rekening kas/bank operasional.
+	 *
+	 * @param int $id ID rekening (0 = tambah baru).
+	 */
+	public function kas_bank_form($id = 0)
+	{
+		$id = (int) $id;
+		$this->authorize('kas_bank', $id > 0 ? 'ubah' : 'tambah');
+
+		$item = NULL;
+		if ($id > 0) {
+			$item = $this->db->get_where('rekening_kas_bank', array('id' => $id))->row();
+			if ( ! $item) {
+				$this->session->set_flashdata('lumina_err', 'Rekening kas/bank tidak ditemukan.');
+				redirect('KasBank');
+			}
+		}
+
+		$akun_list = $this->db
+			->from('kode_akun')
+			->where('aktif', 1)
+			->where('pos_laporan', 'NERACA')
+			->where('pos_saldo', 'DEBET')
+			->order_by('kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render_view('operasional/kas_bank_form', array(
+			'title'     => $item ? 'Ubah Rekening Kas / Bank' : 'Tambah Rekening Kas / Bank',
+			'item'      => $item,
+			'akun_list' => $akun_list,
+		));
+	}
+
+	/**
+	 * Menyimpan rekening kas/bank baru atau memperbarui data yang ada.
+	 * Jika ditandai sebagai default, status default pada rekening lain berjenis sama otomatis dilepas.
+	 */
+	public function simpan_kas_bank()
+	{
+		$id = (int) $this->input->post('id');
+		$this->authorize('kas_bank', $id > 0 ? 'ubah' : 'tambah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KasBank');
+		}
+
+		$akun_id = (int) $this->input->post('akun_id');
+		$jenis = trim((string) $this->input->post('jenis', TRUE));
+		$keterangan = trim((string) $this->input->post('keterangan', TRUE));
+		$rekening_default = $this->input->post('rekening_default') ? 1 : 0;
+		$aktif = $this->input->post('aktif') ? 1 : 0;
+
+		if ( ! in_array($jenis, array('Kas', 'Bank'), TRUE)) {
+			$this->session->set_flashdata('lumina_err', 'Jenis rekening harus Kas atau Bank.');
+			redirect('KasBank');
+		}
+
+		$akun_ok = $this->db->where('id', $akun_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
+		if ( ! $akun_ok) {
+			$this->session->set_flashdata('lumina_err', 'Akun kas/bank wajib dipilih dari Kode Akun yang aktif.');
+			redirect('KasBank');
+		}
+
+		$dup_akun = $this->db->where('akun_id', $akun_id)->where('id !=', $id)->count_all_results('rekening_kas_bank');
+		if ($dup_akun > 0) {
+			$this->session->set_flashdata('lumina_err', 'Akun tersebut sudah terdaftar di daftar Kas & Bank.');
+			redirect('KasBank');
+		}
+
+		if ($rekening_default === 1 && $aktif === 0) {
+			$this->session->set_flashdata('lumina_err', 'Rekening default harus berstatus aktif.');
+			redirect('KasBank');
+		}
+
+		$data = array(
+			'akun_id'          => $akun_id,
+			'jenis'            => $jenis,
+			'keterangan'       => $keterangan !== '' ? $keterangan : NULL,
+			'rekening_default' => $rekening_default,
+			'aktif'            => $aktif,
 		);
 
-		$this->render_module(
-			'Kas & Bank',
-			'Daftar akun kas tunai dan rekening bank operasional.',
-			$columns,
-			$rows,
-			array('periode' => $this->get_active_periode())
-		);
+		$this->db->trans_start();
+		if ($rekening_default === 1) {
+			$this->db->where('jenis', $jenis)->where('id !=', $id)->update('rekening_kas_bank', array('rekening_default' => 0));
+		}
+		if ($id > 0) {
+			$this->db->where('id', $id)->update('rekening_kas_bank', $data);
+		} else {
+			$this->db->insert('rekening_kas_bank', $data);
+		}
+		$this->db->trans_complete();
+
+		$this->session->set_flashdata('lumina_ok', $id > 0 ? 'Rekening kas/bank berhasil diperbarui.' : 'Rekening kas/bank baru berhasil ditambahkan.');
+		redirect('KasBank');
+	}
+
+	/**
+	 * Menghapus rekening kas/bank secara permanen bila belum pernah dipakai di transaksi
+	 * dan bukan rekening default aktif.
+	 *
+	 * @param int $id ID rekening kas/bank target.
+	 */
+	public function hapus_kas_bank($id)
+	{
+		$this->authorize('kas_bank', 'hapus');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KasBank');
+		}
+
+		$rek_id = (int) $id;
+		$rek = $rek_id > 0 ? $this->db->get_where('rekening_kas_bank', array('id' => $rek_id))->row() : NULL;
+		if ( ! $rek) {
+			$this->session->set_flashdata('lumina_err', 'Rekening kas/bank tidak ditemukan.');
+			redirect('KasBank');
+		}
+
+		if ($this->db->where('rekening_bank_id', $rek_id)->count_all_results('input_transaksi') > 0) {
+			$this->session->set_flashdata('lumina_err', 'Rekening tidak dapat dihapus karena sudah dipakai pada transaksi. Nonaktifkan saja.');
+			redirect('KasBank');
+		}
+
+		if ((int) $rek->rekening_default === 1) {
+			$this->session->set_flashdata('lumina_err', 'Rekening default tidak dapat dihapus. Pindahkan status default ke rekening lain terlebih dahulu.');
+			redirect('KasBank');
+		}
+
+		$this->db->where('id', $rek_id)->delete('rekening_kas_bank');
+		$this->session->set_flashdata('lumina_ok', 'Rekening kas/bank berhasil dihapus.');
+		redirect('KasBank');
 	}
 
 	public function piutang_utang()
@@ -239,14 +366,19 @@ class Operasional extends Auth_Controller
 		redirect('Perlengkapan');
 	}
 
+	/**
+	 * Menampilkan daftar inventaris aset tetap beserta kode akun aset terkait
+	 * dan rincian penyusutan per bulan.
+	 */
 	public function aset_tetap()
 	{
 		$this->authorize('daftar_aset_tetap', 'lihat');
 
 		$rows = $this->db
-			->select('a.kode_aset, a.nama_aset, k.nama_kategori, a.tgl_perolehan, a.harga_perolehan, a.umur_tahun, a.susut_per_bulan, a.status_aset')
+			->select('a.kode_aset, a.nama_aset, k.nama_kategori, CONCAT(ka.kode_akun, " - ", ka.nama_akun) AS akun_aset, a.tgl_perolehan, a.harga_perolehan, a.umur_tahun, a.susut_per_bulan, a.status_aset')
 			->from('daftar_aset_tetap AS a')
 			->join('kategori_aset AS k', 'k.id = a.kategori_aset_id', 'left')
+			->join('kode_akun AS ka', 'ka.id = a.akun_aset_id', 'left')
 			->order_by('a.kode_aset', 'ASC')
 			->get()
 			->result_array();
@@ -255,6 +387,7 @@ class Operasional extends Auth_Controller
 			array('key' => 'kode_aset', 'label' => 'Kode Aset'),
 			array('key' => 'nama_aset', 'label' => 'Nama Aset'),
 			array('key' => 'nama_kategori', 'label' => 'Kategori'),
+			array('key' => 'akun_aset', 'label' => 'Akun Aset'),
 			array('key' => 'tgl_perolehan', 'label' => 'Tgl Perolehan', 'type' => 'date'),
 			array('key' => 'harga_perolehan', 'label' => 'Harga Perolehan', 'type' => 'currency', 'align' => 'right'),
 			array('key' => 'umur_tahun', 'label' => 'Umur (Thn)', 'type' => 'number', 'align' => 'right'),
@@ -271,6 +404,10 @@ class Operasional extends Auth_Controller
 		);
 	}
 
+	/**
+	 * Menyelaraskan dan menampilkan jadwal penyusutan bulanan aset tetap
+	 * beserta kode akun beban dan akumulasi terkait di Kode Akun.
+	 */
 	public function penyusutan()
 	{
 		$this->authorize('penyusutan', 'lihat');
@@ -280,9 +417,11 @@ class Operasional extends Auth_Controller
 		$newly_posted = $this->Lumina_aset_model->sync_penyusutan($periode['tgl_lap'], $this->session->userdata('user_id'));
 
 		$rows = $this->db
-			->select('p.tgl_akhir_bulan, a.kode_aset, a.nama_aset, p.nilai_penyusutan, p.akumulasi_total, p.nilai_buku, p.status_posting')
+			->select('p.tgl_akhir_bulan, a.kode_aset, a.nama_aset, CONCAT(kb.kode_akun, " / ", kak.kode_akun) AS akun_terkait, p.nilai_penyusutan, p.akumulasi_total, p.nilai_buku, p.status_posting')
 			->from('penyusutan AS p')
 			->join('daftar_aset_tetap AS a', 'a.id = p.aset_tetap_id', 'left')
+			->join('kode_akun AS kb', 'kb.id = a.akun_beban_id', 'left')
+			->join('kode_akun AS kak', 'kak.id = a.akun_akumulasi_id', 'left')
 			->order_by('p.tgl_akhir_bulan', 'DESC')
 			->order_by('a.kode_aset', 'ASC')
 			->get()
@@ -292,6 +431,7 @@ class Operasional extends Auth_Controller
 			array('key' => 'tgl_akhir_bulan', 'label' => 'Akhir Bulan', 'type' => 'date'),
 			array('key' => 'kode_aset', 'label' => 'Kode Aset'),
 			array('key' => 'nama_aset', 'label' => 'Nama Aset'),
+			array('key' => 'akun_terkait', 'label' => 'Akun (Beban / Akum.)'),
 			array('key' => 'nilai_penyusutan', 'label' => 'Penyusutan', 'type' => 'currency', 'align' => 'right'),
 			array('key' => 'akumulasi_total', 'label' => 'Akumulasi', 'type' => 'currency', 'align' => 'right'),
 			array('key' => 'nilai_buku', 'label' => 'Nilai Buku', 'type' => 'currency', 'align' => 'right'),

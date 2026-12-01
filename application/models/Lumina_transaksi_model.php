@@ -119,9 +119,11 @@ class Lumina_transaksi_model extends CI_Model
 			->get()
 			->result_array();
 
+		// Tempatkan opsi bawaan (Umum / Tanpa Proyek) di posisi paling atas daftar.
 		$proyek = $this->db
 			->from('daftar_proyek')
 			->where('aktif', 1)
+			->order_by('proyek_umum_default', 'DESC')
 			->order_by('id', 'ASC')
 			->get()
 			->result_array();

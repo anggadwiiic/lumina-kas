@@ -373,9 +373,12 @@
             }
           });
 
-          isSearchable = (selectEl.dataset.searchable === 'true') || hasGroups || realCount >= 6;
+          // Hanya aktifkan mode ketik jika ditandai eksplisit (data-searchable="true")
+          // agar dropdown pendek, filter, dan sort tidak memunculkan keyboard di mobile.
+          isSearchable = (selectEl.dataset.searchable === 'true');
           wrap.classList.toggle('is-searchable', isSearchable);
           input.readOnly = !isSearchable;
+          input.inputMode = isSearchable ? 'text' : 'none';
         }
 
         function syncInputLabel() {
@@ -388,17 +391,24 @@
           }
         }
 
+        /**
+         * Menempatkan menu dropdown agar tetap muat di dalam viewport
+         * tanpa terpotong di tepi bawah atau atas layar.
+         */
         function positionMenu() {
           var rect = wrap.getBoundingClientRect();
           menu.style.left = rect.left + 'px';
           menu.style.width = Math.max(rect.width, 180) + 'px';
           var spaceBelow = window.innerHeight - rect.bottom - 12;
-          if (spaceBelow < 180 && rect.top > spaceBelow) {
+          var spaceAbove = rect.top - 12;
+          if (spaceBelow < 180 && spaceAbove > spaceBelow) {
             menu.style.top = 'auto';
             menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+            menu.style.maxHeight = Math.max(120, Math.min(280, spaceAbove - 4)) + 'px';
           } else {
             menu.style.bottom = 'auto';
             menu.style.top = (rect.bottom + 4) + 'px';
+            menu.style.maxHeight = Math.max(120, Math.min(280, spaceBelow - 4)) + 'px';
           }
         }
 
