@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Model pengelolaan Aset Tetap dan mesin Penyusutan Otomatis LUMINA.
@@ -63,7 +63,7 @@ class Lumina_aset_model extends CI_Model
 		$kategori = $this->db->get_where('kategori_aset', array('id' => (int) $kategori_aset_id))->row();
 		$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
 
-		if ( ! $kategori) {
+		if (! $kategori) {
 			throw new RuntimeException('Kategori aset tidak ditemukan.');
 		}
 
@@ -111,7 +111,7 @@ class Lumina_aset_model extends CI_Model
 	public function get_akumulasi_sebelum_tanggal($aset_id, $tgl_pelepasan)
 	{
 		$aset = $this->db->get_where('daftar_aset_tetap', array('id' => (int) $aset_id))->row();
-		if ( ! $aset) {
+		if (! $aset) {
 			return 0.0;
 		}
 
@@ -157,7 +157,7 @@ class Lumina_aset_model extends CI_Model
 	public function revert_disposal($transaksi_lepas_id)
 	{
 		$aset = $this->db->get_where('daftar_aset_tetap', array('transaksi_lepas_id' => (int) $transaksi_lepas_id))->row();
-		if ( ! $aset) {
+		if (! $aset) {
 			return;
 		}
 
@@ -182,7 +182,7 @@ class Lumina_aset_model extends CI_Model
 	public function revert_purchase($transaksi_beli_id, $tgl_koreksi)
 	{
 		$aset = $this->db->get_where('daftar_aset_tetap', array('transaksi_beli_id' => (int) $transaksi_beli_id))->row();
-		if ( ! $aset) {
+		if (! $aset) {
 			return;
 		}
 
@@ -234,7 +234,7 @@ class Lumina_aset_model extends CI_Model
 	public function sync_penyusutan($tgl_lap = NULL, $user_id = NULL)
 	{
 		$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
-		if ( ! $pengaturan) {
+		if (! $pengaturan) {
 			return 0;
 		}
 
@@ -371,5 +371,284 @@ class Lumina_aset_model extends CI_Model
 		}
 
 		return $list;
+	}
+
+	/**
+	 * Sinkronkan baris `sumber = 'Saldo Awal'` pada `daftar_aset_tetap`
+	 * ketika `saldo_awal_akun` untuk akun kelas ASET atau AKUM diubah/ditambah.
+	 *
+	 * @param int         $akun_id  ID pada tabel kode_akun
+	 * @param string|null $tgl_awal Tanggal awal pembukuan (Y-m-d)
+	 * @return void
+	 */
+	public function sync_aset_from_saldo_awal($akun_id, $tgl_awal = NULL)
+	{
+		$akun = $this->db->get_where('kode_akun', array('id' => (int) $akun_id))->row();
+		if (! $akun || ! in_array($akun->kelas, array('ASET', 'AKUM'), TRUE)) {
+			return;
+		}
+
+		$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
+		if ($tgl_awal === NULL) {
+			$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+				? $pengaturan->tgl_awal_pembukuan
+				: date('Y-m-01');
+		}
+
+		$sa = $this->db
+			->select('COALESCE(SUM(debet), 0) AS debet, COALESCE(SUM(kredit), 0) AS kredit')
+			->get_where('saldo_awal_akun', array('akun_id' => (int) $akun_id))
+			->row();
+
+		$sa_debet  = $sa ? (float) $sa->debet : 0.0;
+		$sa_kredit = $sa ? (float) $sa->kredit : 0.0;
+
+		if ($akun->kelas === 'ASET') {
+			$target_nilai = round(max(0.0, $sa_debet - $sa_kredit), 2);
+
+			$aset_rows = $this->db
+				->order_by('id', 'ASC')
+				->get_where('daftar_aset_tetap', array(
+					'akun_aset_id' => (int) $akun_id,
+					'sumber'       => 'Saldo Awal',
+				))
+				->result();
+
+			if (empty($aset_rows)) {
+				if ($target_nilai <= 0.0) {
+					return;
+				}
+
+				// Cari kategori aset yang terhubung dengan akun ini, atau gunakan kategori aktif pertama
+				$kategori = $this->db->get_where('kategori_aset', array('akun_aset_id' => (int) $akun_id))->row();
+				if (! $kategori) {
+					$kategori = $this->db->where('aktif', 1)->order_by('id', 'ASC')->get('kategori_aset')->row();
+				}
+				if (! $kategori) {
+					return;
+				}
+
+				$umur_default  = $pengaturan ? (int) $pengaturan->umur_manfaat_default : 4;
+				$umur_tahun    = ((int) $kategori->umur_tahun > 0) ? (int) $kategori->umur_tahun : $umur_default;
+				$nilai_residu  = (float) round($target_nilai * ((float) $kategori->residu_persen / 100.0), 0);
+				$susut_bulanan = $this->calculate_monthly_depreciation($target_nilai, $nilai_residu, $umur_tahun);
+
+				$this->db->insert('daftar_aset_tetap', array(
+					'kode_aset'         => $this->generate_next_kode_aset(),
+					'nama_aset'         => $akun->nama_akun,
+					'kategori_aset_id'  => (int) $kategori->id,
+					'sumber'            => 'Saldo Awal',
+					'tgl_perolehan'     => $tgl_awal,
+					'mulai_disusutkan'  => date('Y-m-01', strtotime($tgl_awal)),
+					'harga_perolehan'   => $target_nilai,
+					'umur_tahun'        => $umur_tahun,
+					'nilai_residu'      => $nilai_residu,
+					'akum_awal'         => 0.00,
+					'susut_per_bulan'   => $susut_bulanan,
+					'akun_aset_id'      => (int) $akun_id,
+					'akun_akumulasi_id' => (int) $kategori->akun_akumulasi_id,
+					'akun_beban_id'     => (int) $kategori->akun_beban_susut_id,
+					'status_manual'     => 'Aktif',
+					'status_aset'       => 'Aktif',
+				));
+				return;
+			}
+
+			// Jika saldo awal dinolkan dan aset belum memiliki riwayat penyusutan/pelepasan, bersihkan baris saldo awal
+			if ($target_nilai <= 0.0) {
+				foreach ($aset_rows as $row_aset) {
+					$has_dep = $this->db->where('aset_tetap_id', (int) $row_aset->id)->count_all_results('penyusutan') > 0;
+					if (! $has_dep && empty($row_aset->transaksi_lepas_id)) {
+						$this->db->where('id', (int) $row_aset->id)->delete('daftar_aset_tetap');
+					} else {
+						$this->db->where('id', (int) $row_aset->id)->update('daftar_aset_tetap', array(
+							'harga_perolehan' => 0.00,
+							'susut_per_bulan' => 0.00,
+						));
+						$this->_recalculate_jadwal_penyusutan((int) $row_aset->id);
+					}
+				}
+				return;
+			}
+
+			$total_lama = 0.0;
+			foreach ($aset_rows as $row_aset) {
+				$total_lama += (float) $row_aset->harga_perolehan;
+			}
+
+			$target_row = end($aset_rows);
+			$selisih    = round($target_nilai - $total_lama, 2);
+			$harga_baru = max(0.0, round((float) $target_row->harga_perolehan + $selisih, 2));
+			$susut_baru = $this->calculate_monthly_depreciation($harga_baru, (float) $target_row->nilai_residu, (int) $target_row->umur_tahun);
+
+			$update_aset = array(
+				'harga_perolehan' => $harga_baru,
+				'susut_per_bulan' => $susut_baru,
+			);
+			// Jika 1 akun berpasangan 1:1 dengan 1 aset saldo awal, selaraskan juga nama asetnya
+			if (count($aset_rows) === 1) {
+				$update_aset['nama_aset'] = $akun->nama_akun;
+			}
+
+			$this->db->where('id', (int) $target_row->id)->update('daftar_aset_tetap', $update_aset);
+			$this->_recalculate_jadwal_penyusutan((int) $target_row->id);
+			return;
+		}
+
+		if ($akun->kelas === 'AKUM') {
+			$target_akum = round(max(0.0, $sa_kredit - $sa_debet), 2);
+
+			$aset_rows = $this->db
+				->order_by('id', 'ASC')
+				->get_where('daftar_aset_tetap', array(
+					'akun_akumulasi_id' => (int) $akun_id,
+					'sumber'            => 'Saldo Awal',
+				))
+				->result();
+
+			if (empty($aset_rows)) {
+				return;
+			}
+
+			$total_akum_lama = 0.0;
+			foreach ($aset_rows as $row_aset) {
+				$total_akum_lama += (float) $row_aset->akum_awal;
+			}
+
+			$selisih = round($target_akum - $total_akum_lama, 2);
+			if (abs($selisih) < 0.01) {
+				return;
+			}
+
+			$target_row = end($aset_rows);
+			$akum_baru  = max(0.0, round((float) $target_row->akum_awal + $selisih, 2));
+
+			$this->db->where('id', (int) $target_row->id)->update('daftar_aset_tetap', array(
+				'akum_awal' => $akum_baru,
+			));
+			$this->_recalculate_jadwal_penyusutan((int) $target_row->id);
+		}
+	}
+
+	/**
+	 * Sinkronisasi arah sebaliknya: memperbarui `saldo_awal_akun` dari total
+	 * `daftar_aset_tetap` (sumber = 'Saldo Awal') untuk akun aset & akumulasi terkait.
+	 *
+	 * @param int      $akun_aset_id
+	 * @param int|null $akun_akumulasi_id
+	 * @return void
+	 */
+	public function sync_saldo_awal_from_aset($akun_aset_id, $akun_akumulasi_id = NULL)
+	{
+		$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
+		$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
+			? $pengaturan->tgl_awal_pembukuan
+			: date('Y-m-01');
+
+		if ((int) $akun_aset_id > 0) {
+			$sum_aset = $this->db
+				->select('COALESCE(SUM(harga_perolehan), 0) AS total')
+				->get_where('daftar_aset_tetap', array(
+					'akun_aset_id' => (int) $akun_aset_id,
+					'sumber'       => 'Saldo Awal',
+				))
+				->row();
+			$total_debet = $sum_aset ? round((float) $sum_aset->total, 2) : 0.00;
+			$this->_upsert_saldo_awal_akun((int) $akun_aset_id, $tgl_awal, $total_debet, 0.00);
+		}
+
+		if ((int) $akun_akumulasi_id > 0) {
+			$sum_akum = $this->db
+				->select('COALESCE(SUM(akum_awal), 0) AS total')
+				->get_where('daftar_aset_tetap', array(
+					'akun_akumulasi_id' => (int) $akun_akumulasi_id,
+					'sumber'            => 'Saldo Awal',
+				))
+				->row();
+			$total_kredit = $sum_akum ? round((float) $sum_akum->total, 2) : 0.00;
+			$this->_upsert_saldo_awal_akun((int) $akun_akumulasi_id, $tgl_awal, 0.00, $total_kredit);
+		}
+	}
+
+	/**
+	 * Hitung ulang jadwal penyusutan dan jurnal DEP jika harga perolehan atau akumulasi awal berubah.
+	 *
+	 * @param int $aset_id
+	 * @return void
+	 */
+	private function _recalculate_jadwal_penyusutan($aset_id)
+	{
+		$aset = $this->db->get_where('daftar_aset_tetap', array('id' => (int) $aset_id))->row();
+		if (! $aset) {
+			return;
+		}
+
+		$jadwal = $this->db
+			->order_by('tgl_akhir_bulan', 'ASC')
+			->get_where('penyusutan', array('aset_tetap_id' => (int) $aset_id))
+			->result();
+
+		if (empty($jadwal)) {
+			return;
+		}
+
+		$batas_susut   = max(0.0, (float) $aset->harga_perolehan - (float) $aset->nilai_residu);
+		$akum_berjalan = (float) $aset->akum_awal;
+		$susut_bln     = (float) $aset->susut_per_bulan;
+
+		foreach ($jadwal as $p) {
+			$sisa_disusutkan = max(0.0, $batas_susut - $akum_berjalan);
+			$nilai_susut     = round(min($susut_bln, $sisa_disusutkan), 2);
+			$akum_berjalan   = round($akum_berjalan + $nilai_susut, 2);
+			$nilai_buku      = max(0.0, round((float) $aset->harga_perolehan - $akum_berjalan, 2));
+
+			$this->db->where('id', (int) $p->id)->update('penyusutan', array(
+				'nilai_penyusutan' => $nilai_susut,
+				'akumulasi_total'  => $akum_berjalan,
+				'nilai_buku'       => $nilai_buku,
+			));
+
+			if (! empty($p->jurnal_umum_id)) {
+				$this->db->where('jurnal_umum_id', (int) $p->jurnal_umum_id)
+					->where('debet >', 0)
+					->update('detail_jurnal_umum', array('debet' => $nilai_susut));
+
+				$this->db->where('jurnal_umum_id', (int) $p->jurnal_umum_id)
+					->where('kredit >', 0)
+					->update('detail_jurnal_umum', array('kredit' => $nilai_susut));
+			}
+		}
+	}
+
+	/**
+	 * Helper insert/update saldo_awal_akun agar selaras dengan daftar_aset_tetap.
+	 */
+	private function _upsert_saldo_awal_akun($akun_id, $tgl_awal, $debet, $kredit)
+	{
+		$existing = $this->db->get_where('saldo_awal_akun', array(
+			'akun_id'        => (int) $akun_id,
+			'tgl_saldo_awal' => $tgl_awal,
+		))->row();
+
+		if ($debet <= 0.0 && $kredit <= 0.0) {
+			if ($existing) {
+				$this->db->where('id', (int) $existing->id)->delete('saldo_awal_akun');
+			}
+			return;
+		}
+
+		if ($existing) {
+			$this->db->where('id', (int) $existing->id)->update('saldo_awal_akun', array(
+				'debet'  => $debet,
+				'kredit' => $kredit,
+			));
+		} else {
+			$this->db->insert('saldo_awal_akun', array(
+				'akun_id'        => (int) $akun_id,
+				'tgl_saldo_awal' => $tgl_awal,
+				'debet'          => $debet,
+				'kredit'         => $kredit,
+			));
+		}
 	}
 }

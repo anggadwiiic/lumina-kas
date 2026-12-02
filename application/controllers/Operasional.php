@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Controller modul operasional: Kas & Bank, Piutang & Utang, Perlengkapan,
@@ -43,7 +43,7 @@ class Operasional extends Auth_Controller
 		$item = NULL;
 		if ($id > 0) {
 			$item = $this->db->get_where('rekening_kas_bank', array('id' => $id))->row();
-			if ( ! $item) {
+			if (! $item) {
 				$this->session->set_flashdata('lumina_err', 'Rekening kas/bank tidak ditemukan.');
 				redirect('KasBank');
 			}
@@ -84,13 +84,13 @@ class Operasional extends Auth_Controller
 		$rekening_default = $this->input->post('rekening_default') ? 1 : 0;
 		$aktif = $this->input->post('aktif') ? 1 : 0;
 
-		if ( ! in_array($jenis, array('Kas', 'Bank'), TRUE)) {
+		if (! in_array($jenis, array('Kas', 'Bank'), TRUE)) {
 			$this->session->set_flashdata('lumina_err', 'Jenis rekening harus Kas atau Bank.');
 			redirect('KasBank');
 		}
 
 		$akun_ok = $this->db->where('id', $akun_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
-		if ( ! $akun_ok) {
+		if (! $akun_ok) {
 			$this->session->set_flashdata('lumina_err', 'Akun kas/bank wajib dipilih dari Kode Akun yang aktif.');
 			redirect('KasBank');
 		}
@@ -145,7 +145,7 @@ class Operasional extends Auth_Controller
 
 		$rek_id = (int) $id;
 		$rek = $rek_id > 0 ? $this->db->get_where('rekening_kas_bank', array('id' => $rek_id))->row() : NULL;
-		if ( ! $rek) {
+		if (! $rek) {
 			$this->session->set_flashdata('lumina_err', 'Rekening kas/bank tidak ditemukan.');
 			redirect('KasBank');
 		}
@@ -254,7 +254,7 @@ class Operasional extends Auth_Controller
 		$item = NULL;
 		if ($id > 0) {
 			$item = $this->db->get_where('perlengkapan', array('id' => $id))->row();
-			if ( ! $item) {
+			if (! $item) {
 				$this->session->set_flashdata('lumina_err', 'Item perlengkapan tidak ditemukan.');
 				redirect('Perlengkapan');
 			}
@@ -325,7 +325,7 @@ class Operasional extends Auth_Controller
 
 		$akun_stok_ok = $this->db->where('id', $akun_stok_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
 		$akun_beban_ok = $this->db->where('id', $akun_beban_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
-		if ( ! $akun_stok_ok || ! $akun_beban_ok) {
+		if (! $akun_stok_ok || ! $akun_beban_ok) {
 			$this->session->set_flashdata('lumina_err', 'Akun stok dan akun beban wajib dipilih dari daftar akun aktif.');
 			redirect('Perlengkapan');
 		}
@@ -379,6 +379,7 @@ class Operasional extends Auth_Controller
 			->from('daftar_aset_tetap AS a')
 			->join('kategori_aset AS k', 'k.id = a.kategori_aset_id', 'left')
 			->join('kode_akun AS ka', 'ka.id = a.akun_aset_id', 'left')
+			->where_in('a.status_aset', array('Aktif', 'Tidak Digunakan'))
 			->order_by('a.kode_aset', 'ASC')
 			->get()
 			->result_array();
@@ -482,7 +483,7 @@ class Operasional extends Auth_Controller
 
 		$item_id = (int) $id;
 		$item = $item_id > 0 ? $this->db->get_where('perlengkapan', array('id' => $item_id))->row() : NULL;
-		if ( ! $item) {
+		if (! $item) {
 			$this->session->set_flashdata('lumina_err', 'Item perlengkapan tidak ditemukan.');
 			redirect('Perlengkapan');
 		}

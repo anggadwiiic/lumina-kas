@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Controller Master Data LUMINA: Kode Akun, Kode Bantu (Pihak), dan Saldo Awal.
@@ -10,6 +10,7 @@ class Master extends Auth_Controller
 	{
 		parent::__construct();
 		$this->load->model('Lumina_report_model');
+		$this->load->model('Lumina_aset_model');
 	}
 
 	public function kode_akun()
@@ -56,7 +57,7 @@ class Master extends Auth_Controller
 		$saldo_awal = array('debet' => 0.0, 'kredit' => 0.0);
 		if ($id > 0) {
 			$item = $this->db->get_where('kode_akun', array('id' => $id))->row();
-			if ( ! $item) {
+			if (! $item) {
 				$this->session->set_flashdata('lumina_err', 'Kode akun tidak ditemukan.');
 				redirect('KodeAkun');
 			}
@@ -78,48 +79,65 @@ class Master extends Auth_Controller
 		));
 	}
 
-	/**
-	 * Simpan atau perbarui data Kode Akun.
-	 */
 	public function simpan_akun()
 	{
-		$id = (int) $this->input->post('id');
-		$this->authorize('kode_akun', $id > 0 ? 'ubah' : 'tambah');
-
 		if (strtoupper($this->input->method()) !== 'POST') {
 			redirect('KodeAkun');
 		}
 
-		$kode_akun = trim((string) $this->input->post('kode_akun', TRUE));
-		$nama_akun = trim((string) $this->input->post('nama_akun', TRUE));
-		$pos_saldo_in = trim((string) $this->input->post('pos_saldo', TRUE));
+		$id = (int) $this->input->post('id');
+		$this->authorize('kode_akun', $id > 0 ? 'ubah' : 'tambah');
+		$form_url = $id > 0 ? 'Master/kode_akun_form/' . $id : 'Master/kode_akun_form';
+
+		$kode_akun      = trim((string) $this->input->post('kode_akun', TRUE));
+		$nama_akun      = trim((string) $this->input->post('nama_akun', TRUE));
+		$pos_saldo_in   = trim((string) $this->input->post('pos_saldo', TRUE));
 		$pos_laporan_in = trim((string) $this->input->post('pos_laporan', TRUE));
-		$kelas = trim((string) $this->input->post('kelas', TRUE));
-		$aktif = $this->input->post('aktif') ? 1 : 0;
+		$kelas_in       = trim((string) $this->input->post('kelas', TRUE));
+		$aktif          = $this->input->post('aktif') ? 1 : 0;
 
 		if ($kode_akun === '' || $nama_akun === '') {
 			$this->session->set_flashdata('lumina_err', 'Kode akun dan nama akun wajib diisi.');
-			redirect('KodeAkun');
+			redirect($form_url);
 		}
 
-		$pos_saldo = in_array($pos_saldo_in, array('DEBET', 'KREDIT', '-'), TRUE) ? $pos_saldo_in : 'DEBET';
-		$pos_laporan = in_array($pos_laporan_in, array('NERACA', 'LABA RUGI', 'LAPORAN PERUBAHAN EKUITAS', '-'), TRUE) ? $pos_laporan_in : 'NERACA';
-		$grup = $this->Lumina_report_model->classify_grup($kode_akun, $pos_saldo);
+		// Pastikan data target benar-benar ada saat mode edit
+		$existing = NULL;
+		if ($id > 0) {
+			$existing = $this->db->get_where('kode_akun', array('id' => $id))->row();
+			if (! $existing) {
+				$this->session->set_flashdata('lumina_err', 'Kode akun tidak ditemukan.');
+				redirect('KodeAkun');
+			}
+		}
 
-		// Penentuan otomatis pilihan dropdown Input Transaksi (sesuai Excel):
-		// Kecualikan akun otomatis (Penyusutan, Perlengkapan, Penjualan Aset Tetap), dan pertahankan flag bawaan saat edit jika pos tidak berubah.
-		$existing = ($id > 0) ? $this->db->get_where('kode_akun', array('id' => $id))->row() : NULL;
+		// Cek duplikasi kode_akun untuk insert maupun update
+		$this->db->where('kode_akun', $kode_akun);
+		if ($id > 0) {
+			$this->db->where('id !=', $id);
+		}
+		if ($this->db->count_all_results('kode_akun') > 0) {
+			$this->session->set_flashdata('lumina_err', 'Kode akun ' . $kode_akun . ' sudah terdaftar.');
+			redirect($form_url);
+		}
+
+		$allowed_kelas = array('LAIN', 'PEND', 'BEBAN', 'KAS', 'BANK', 'PIUTANG', 'UTANG', 'PERLENGKAPAN', 'ASET', 'AKUM');
+		$pos_saldo     = in_array($pos_saldo_in, array('DEBET', 'KREDIT', '-'), TRUE) ? $pos_saldo_in : 'DEBET';
+		$pos_laporan   = in_array($pos_laporan_in, array('NERACA', 'LABA RUGI', 'LAPORAN PERUBAHAN EKUITAS', '-'), TRUE) ? $pos_laporan_in : 'NERACA';
+		$kelas         = in_array($kelas_in, $allowed_kelas, TRUE) ? $kelas_in : 'LAIN';
+		$grup          = $this->Lumina_report_model->classify_grup($kode_akun, $pos_saldo);
+
 		if ($existing && $existing->pos_laporan === $pos_laporan && $existing->pos_saldo === $pos_saldo) {
 			$pilihan_pendapatan = (int) $existing->pilihan_pendapatan;
-			$pilihan_beban = (int) $existing->pilihan_beban;
+			$pilihan_beban      = (int) $existing->pilihan_beban;
 		} else {
-			$nama_lower = strtolower($nama_akun);
+			$nama_lower   = strtolower($nama_akun);
 			$is_auto_akun = (strpos($nama_lower, 'penyusutan') !== FALSE)
 				|| (strpos($nama_lower, 'perlengkapan') !== FALSE)
 				|| (strpos($nama_lower, 'penjualan aset') !== FALSE);
 
 			$pilihan_pendapatan = ($pos_laporan === 'LABA RUGI' && $pos_saldo === 'KREDIT' && ! $is_auto_akun) ? 1 : 0;
-			$pilihan_beban = ($pos_laporan === 'LABA RUGI' && $pos_saldo === 'DEBET' && ! $is_auto_akun) ? 1 : 0;
+			$pilihan_beban      = ($pos_laporan === 'LABA RUGI' && $pos_saldo === 'DEBET' && ! $is_auto_akun) ? 1 : 0;
 		}
 
 		$data = array(
@@ -128,46 +146,63 @@ class Master extends Auth_Controller
 			'pos_saldo'          => $pos_saldo,
 			'pos_laporan'        => $pos_laporan,
 			'grup'               => $grup,
-			'kelas'              => $kelas !== '' ? $kelas : 'LAIN',
+			'kelas'              => $kelas,
 			'pilihan_pendapatan' => $pilihan_pendapatan,
 			'pilihan_beban'      => $pilihan_beban,
 			'aktif'              => $aktif,
 		);
 
+		$this->db->trans_start();
+
 		if ($id > 0) {
 			$this->db->where('id', $id)->update('kode_akun', $data);
 			$target_akun_id = $id;
-			$this->session->set_flashdata('lumina_ok', 'Kode akun berhasil diperbarui.');
+			$msg_ok         = 'Kode akun berhasil diperbarui.';
 		} else {
-			$dup = $this->db->where('kode_akun', $kode_akun)->count_all_results('kode_akun');
-			if ($dup > 0) {
-				$this->session->set_flashdata('lumina_err', 'Kode akun ' . $kode_akun . ' sudah terdaftar.');
-				redirect('KodeAkun');
-			}
 			$this->db->insert('kode_akun', $data);
 			$target_akun_id = (int) $this->db->insert_id();
-			$this->session->set_flashdata('lumina_ok', 'Kode akun baru berhasil ditambahkan.');
+			$msg_ok         = 'Kode akun baru berhasil ditambahkan.';
 		}
 
-		// Sinkronkan saldo awal akun jika nominal diisi dan user memiliki izin ubah saldo awal
-		if ($target_akun_id > 0 && rbac_can('saldo_awal', 'ubah')) {
-			$saldo_debet = round(max(0.0, (float) $this->input->post('saldo_debet')), 2);
-			$saldo_kredit = round(max(0.0, (float) $this->input->post('saldo_kredit')), 2);
+		// Pastikan user yang berhak mengubah kode_akun maupun saldo_awal dapat menyinkronkan saldo awal
+		if ($target_akun_id > 0 && (rbac_can('saldo_awal', 'ubah') || rbac_can('kode_akun', 'ubah'))) {
+			$saldo_debet  = round(max(0.0, $this->_parse_nominal($this->input->post('saldo_debet'))), 2);
+			$saldo_kredit = round(max(0.0, $this->_parse_nominal($this->input->post('saldo_kredit'))), 2);
+
 			$pengaturan = $this->Lumina_report_model->get_pengaturan();
 			$tgl_awal = ($pengaturan && ! empty($pengaturan->tgl_awal_pembukuan))
 				? $pengaturan->tgl_awal_pembukuan
 				: date('Y-m-01');
 
-			$existing_sa = $this->db->get_where('saldo_awal_akun', array(
-				'akun_id'        => $target_akun_id,
-				'tgl_saldo_awal' => $tgl_awal,
-			))->row();
+			$rows_sa = $this->db
+				->order_by('id', 'ASC')
+				->get_where('saldo_awal_akun', array('akun_id' => $target_akun_id))
+				->result();
 
-			if ($existing_sa) {
-				$this->db->where('id', (int) $existing_sa->id)->update('saldo_awal_akun', array(
-					'debet'  => $saldo_debet,
-					'kredit' => $saldo_kredit,
-				));
+			if (! empty($rows_sa)) {
+				if ($saldo_debet > 0 || $saldo_kredit > 0) {
+					$primary_id = (int) $rows_sa[0]->id;
+					foreach ($rows_sa as $row_sa) {
+						if ($row_sa->tgl_saldo_awal === $tgl_awal) {
+							$primary_id = (int) $row_sa->id;
+							break;
+						}
+					}
+
+					if (count($rows_sa) > 1) {
+						$this->db->where('akun_id', $target_akun_id)
+							->where('id !=', $primary_id)
+							->delete('saldo_awal_akun');
+					}
+
+					$this->db->where('id', $primary_id)->update('saldo_awal_akun', array(
+						'tgl_saldo_awal' => $tgl_awal,
+						'debet'          => $saldo_debet,
+						'kredit'         => $saldo_kredit,
+					));
+				} else {
+					$this->db->where('akun_id', $target_akun_id)->delete('saldo_awal_akun');
+				}
 			} elseif ($saldo_debet > 0 || $saldo_kredit > 0) {
 				$this->db->insert('saldo_awal_akun', array(
 					'akun_id'        => $target_akun_id,
@@ -176,9 +211,39 @@ class Master extends Auth_Controller
 					'kredit'         => $saldo_kredit,
 				));
 			}
+
+			// Sinkronkan saldo awal akun ASET / AKUM ke daftar_aset_tetap
+			$this->Lumina_aset_model->sync_aset_from_saldo_awal($target_akun_id, $tgl_awal);
 		}
 
+		$this->db->trans_complete();
+
+		if ($this->db->trans_status() === FALSE) {
+			$this->session->set_flashdata('lumina_err', 'Gagal menyimpan data kode akun.');
+			redirect($form_url);
+		}
+
+		$this->Lumina_aset_model->sync_aset_from_saldo_awal($akun_id, $tgl_awal);
+		$this->session->set_flashdata('lumina_ok', $msg_ok);
 		redirect('KodeAkun');
+	}
+
+	private function _parse_nominal($raw)
+	{
+		$str = trim((string) $raw);
+		if ($str === '') {
+			return 0.0;
+		}
+		$str = preg_replace('/[^0-9.,-]/', '', $str);
+
+		if (strpos($str, ',') !== FALSE) {
+			$str = str_replace('.', '', $str);
+			$str = str_replace(',', '.', $str);
+		} elseif (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $str)) {
+			$str = str_replace('.', '', $str);
+		}
+
+		return (float) $str;
 	}
 
 	public function kode_bantu()
@@ -210,7 +275,7 @@ class Master extends Auth_Controller
 		$item = NULL;
 		if ($id > 0) {
 			$item = $this->db->get_where('kode_bantu', array('id' => $id))->row();
-			if ( ! $item) {
+			if (! $item) {
 				$this->session->set_flashdata('lumina_err', 'Data pihak tidak ditemukan.');
 				redirect('KodeBantu');
 			}
@@ -348,7 +413,7 @@ class Master extends Auth_Controller
 			: date('Y-m-01');
 
 		$kb = $this->db->get_where('kode_bantu', array('id' => $kode_bantu_id))->row();
-		if ( ! $kb || ! in_array($kb->status, array('PIUTANG', 'UTANG'), TRUE)) {
+		if (! $kb || ! in_array($kb->status, array('PIUTANG', 'UTANG'), TRUE)) {
 			$this->session->set_flashdata('lumina_err', 'Pihak tidak valid.');
 			redirect('SaldoAwal');
 		}
@@ -432,7 +497,7 @@ class Master extends Auth_Controller
 
 		$akun_id = (int) $id;
 		$akun = $akun_id > 0 ? $this->db->get_where('kode_akun', array('id' => $akun_id))->row() : NULL;
-		if ( ! $akun) {
+		if (! $akun) {
 			$this->session->set_flashdata('lumina_err', 'Kode akun tidak ditemukan.');
 			redirect('KodeAkun');
 		}
@@ -473,7 +538,7 @@ class Master extends Auth_Controller
 
 		$bantu_id = (int) $id;
 		$bantu = $bantu_id > 0 ? $this->db->get_where('kode_bantu', array('id' => $bantu_id))->row() : NULL;
-		if ( ! $bantu) {
+		if (! $bantu) {
 			$this->session->set_flashdata('lumina_err', 'Data pihak tidak ditemukan.');
 			redirect('KodeBantu');
 		}
@@ -511,8 +576,8 @@ class Master extends Auth_Controller
 		}
 		$dipakai_trx = $this->db
 			->group_start()
-				->where('akun_lawan_id', $akun_id)
-				->or_where('rincian_akun_id', $akun_id)
+			->where('akun_lawan_id', $akun_id)
+			->or_where('rincian_akun_id', $akun_id)
 			->group_end()
 			->count_all_results('input_transaksi');
 		if ($dipakai_trx > 0) {
@@ -523,8 +588,8 @@ class Master extends Auth_Controller
 		}
 		$dipakai_plk = $this->db
 			->group_start()
-				->where('akun_stok_id', $akun_id)
-				->or_where('akun_beban_id', $akun_id)
+			->where('akun_stok_id', $akun_id)
+			->or_where('akun_beban_id', $akun_id)
 			->group_end()
 			->count_all_results('perlengkapan');
 		if ($dipakai_plk > 0) {
@@ -532,9 +597,9 @@ class Master extends Auth_Controller
 		}
 		$dipakai_kat = $this->db
 			->group_start()
-				->where('akun_aset_id', $akun_id)
-				->or_where('akun_akumulasi_id', $akun_id)
-				->or_where('akun_beban_susut_id', $akun_id)
+			->where('akun_aset_id', $akun_id)
+			->or_where('akun_akumulasi_id', $akun_id)
+			->or_where('akun_beban_susut_id', $akun_id)
 			->group_end()
 			->count_all_results('kategori_aset');
 		if ($dipakai_kat > 0) {
@@ -542,9 +607,9 @@ class Master extends Auth_Controller
 		}
 		$dipakai_aset = $this->db
 			->group_start()
-				->where('akun_aset_id', $akun_id)
-				->or_where('akun_akumulasi_id', $akun_id)
-				->or_where('akun_beban_id', $akun_id)
+			->where('akun_aset_id', $akun_id)
+			->or_where('akun_akumulasi_id', $akun_id)
+			->or_where('akun_beban_id', $akun_id)
 			->group_end()
 			->count_all_results('daftar_aset_tetap');
 		if ($dipakai_aset > 0) {
@@ -556,8 +621,8 @@ class Master extends Auth_Controller
 		$saldo_nonzero = $this->db
 			->where('akun_id', $akun_id)
 			->group_start()
-				->where('debet !=', 0)
-				->or_where('kredit !=', 0)
+			->where('debet !=', 0)
+			->or_where('kredit !=', 0)
 			->group_end()
 			->count_all_results('saldo_awal_akun');
 		if ($saldo_nonzero > 0) {
