@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Model inti transaksi operasional dan Rule Engine 25 Jenis Transaksi LUMINA.
@@ -187,7 +187,7 @@ class Lumina_transaksi_model extends CI_Model
 			->where('t.perlengkapan_id IS NOT NULL', NULL, FALSE)
 			->where_in('jt.token_debet', array('@STOK', '@BEBANITEM'));
 
-		if ( ! empty($tgl_sampai)) {
+		if (! empty($tgl_sampai)) {
 			$this->db->where('t.tanggal <=', $tgl_sampai);
 		}
 
@@ -196,7 +196,7 @@ class Lumina_transaksi_model extends CI_Model
 		$agg = array();
 		foreach ($trx_rows as $tr) {
 			$pid = (int) $tr['perlengkapan_id'];
-			if ( ! isset($agg[$pid])) {
+			if (! isset($agg[$pid])) {
 				$agg[$pid] = array('beli_qty' => 0.0, 'beli_rp' => 0.0, 'pakai_qty' => 0.0, 'pakai_rp' => 0.0);
 			}
 			if ($tr['token_debet'] === '@STOK') {
@@ -277,8 +277,20 @@ class Lumina_transaksi_model extends CI_Model
 		$no_bukti = isset($raw['no_bukti']) ? trim((string) $raw['no_bukti']) : NULL;
 		$konfirmasi_ganda = ! empty($raw['konfirmasi_ganda']);
 
+		$umur_tahun = (isset($raw['umur_tahun']) && $raw['umur_tahun'] !== '') ? (int) $raw['umur_tahun'] : NULL;
+		$nilai_residu = 0.0;
+		if (isset($raw['nilai_residu']) && trim((string) $raw['nilai_residu']) !== '') {
+			$residu_clean = preg_replace('/[^0-9,.-]/', '', trim((string) $raw['nilai_residu']));
+			if (strpos($residu_clean, ',') !== FALSE) {
+				$residu_clean = str_replace(',', '.', str_replace('.', '', $residu_clean));
+			} elseif (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $residu_clean)) {
+				$residu_clean = str_replace('.', '', $residu_clean);
+			}
+			$nilai_residu = round((float) $residu_clean, 2);
+		}
+
 		// 1. Validasi tanggal
-		if ( ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || strtotime($tanggal) === FALSE) {
+		if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || strtotime($tanggal) === FALSE) {
 			$errors[] = 'Isi tanggal transaksi yang valid.';
 		}
 
@@ -286,7 +298,7 @@ class Lumina_transaksi_model extends CI_Model
 		$rule = ($jenis_id > 0)
 			? $this->db->get_where('jenis_transaksi', array('id' => $jenis_id, 'aktif' => 1))->row_array()
 			: NULL;
-		if ( ! $rule) {
+		if (! $rule) {
 			$errors[] = 'Pilih jenis transaksi yang valid.';
 			return array('ok' => FALSE, 'errors' => $errors, 'warnings' => $warnings, 'prepared' => array());
 		}
@@ -304,12 +316,12 @@ class Lumina_transaksi_model extends CI_Model
 
 		// 4. Validasi kode jurnal (REG/ADJ/COR)
 		$kode_jurnal = ($kode_jurnal_override !== '') ? $kode_jurnal_override : $rule['jenis_jurnal'];
-		if ( ! in_array($kode_jurnal, array('REG', 'ADJ', 'COR'), TRUE)) {
+		if (! in_array($kode_jurnal, array('REG', 'ADJ', 'COR'), TRUE)) {
 			$errors[] = 'Jenis jurnal harus REG, ADJ, atau COR.';
 		}
 
 		// 5. Validasi nominal dasar
-		if ( ! $is_rev && ! $is_pakai_item) {
+		if (! $is_rev && ! $is_pakai_item) {
 			if ($is_disp) {
 				if ($nominal < 0.0) {
 					$errors[] = 'Harga jual pelepasan aset tidak boleh negatif (isi 0 jika dihapus).';
@@ -325,11 +337,11 @@ class Lumina_transaksi_model extends CI_Model
 		$need_kb = ((int) $rule['pakai_kas_bank'] === 1) && ! ($is_disp && $nominal <= 0.0);
 
 		if ($need_kb) {
-			if ( ! in_array($kas_bank, array('Kas', 'Bank'), TRUE)) {
+			if (! in_array($kas_bank, array('Kas', 'Bank'), TRUE)) {
 				$errors[] = 'Pilih metode pembayaran Kas atau Bank.';
 			} elseif ($kas_bank === 'Kas') {
 				$rek = $this->db->get_where('rekening_kas_bank', array('jenis' => 'Kas', 'aktif' => 1))->row();
-				if ( ! $rek) {
+				if (! $rek) {
 					$errors[] = 'Rekening Kas default belum dikonfigurasi di Pengaturan.';
 				} else {
 					$akun_kb_id = (int) $rek->akun_id;
@@ -341,7 +353,7 @@ class Lumina_transaksi_model extends CI_Model
 				} else {
 					$rek = $this->db->order_by('rekening_default', 'DESC')->get_where('rekening_kas_bank', array('jenis' => 'Bank', 'aktif' => 1))->row();
 				}
-				if ( ! $rek) {
+				if (! $rek) {
 					$errors[] = 'Rekening bank tidak dikenal atau tidak aktif.';
 				} else {
 					$akun_kb_id = (int) $rek->akun_id;
@@ -360,32 +372,32 @@ class Lumina_transaksi_model extends CI_Model
 
 		$grup_rincian = $rule['grup_rincian'];
 		if ($grup_rincian !== 'NONE') {
-			if ( ! $rincian_id) {
+			if (! $rincian_id) {
 				$errors[] = 'Kolom Rincian wajib diisi.';
 			} elseif (in_array($grup_rincian, array('PEND', 'BEBAN', 'AKUN'), TRUE)) {
 				$akun_r = $this->db->get_where('kode_akun', array('id' => $rincian_id, 'aktif' => 1))->row();
-				if ( ! $akun_r) {
+				if (! $akun_r) {
 					$errors[] = 'Akun Rincian tidak valid.';
 				} else {
 					$rincian_akun_id = (int) $akun_r->id;
 				}
 			} elseif ($grup_rincian === 'ITEM') {
 				$item = $this->db->get_where('perlengkapan', array('id' => $rincian_id, 'aktif' => 1))->row();
-				if ( ! $item) {
+				if (! $item) {
 					$errors[] = 'Item tidak ada di daftar Perlengkapan.';
 				} else {
 					$perlengkapan_id = (int) $item->id;
 				}
 			} elseif ($grup_rincian === 'KAT') {
 				$kat = $this->db->get_where('kategori_aset', array('id' => $rincian_id, 'aktif' => 1))->row();
-				if ( ! $kat) {
+				if (! $kat) {
 					$errors[] = 'Kategori aset tidak valid.';
 				} else {
 					$kategori_aset_id = (int) $kat->id;
 				}
 			} elseif ($grup_rincian === 'ASET') {
 				$aset = $this->db->get_where('daftar_aset_tetap', array('id' => $rincian_id))->row();
-				if ( ! $aset) {
+				if (! $aset) {
 					$errors[] = 'Aset tidak ditemukan di Daftar Aset Tetap.';
 				} elseif ($aset->status_aset !== 'Aktif') {
 					$errors[] = 'Aset ini sudah pernah dilepas atau tidak aktif.';
@@ -397,11 +409,11 @@ class Lumina_transaksi_model extends CI_Model
 
 		// 8. Validasi Akun Lawan / Tujuan
 		if ($rule['grup_akun_lawan'] !== 'NONE') {
-			if ( ! $akun_lawan_id) {
+			if (! $akun_lawan_id) {
 				$errors[] = 'Kolom Akun Lawan / Tujuan wajib diisi.';
 			} else {
 				$akun_k = $this->db->get_where('kode_akun', array('id' => $akun_lawan_id, 'aktif' => 1))->row();
-				if ( ! $akun_k) {
+				if (! $akun_k) {
 					$errors[] = 'Akun Lawan / Tujuan tidak valid.';
 				}
 			}
@@ -418,11 +430,11 @@ class Lumina_transaksi_model extends CI_Model
 
 		// 9. Validasi Pihak (Kode Bantu)
 		if ($rule['pihak'] !== '-') {
-			if ( ! $kode_bantu_id) {
+			if (! $kode_bantu_id) {
 				$errors[] = 'Pilih Pihak (pelanggan / pemasok).';
 			} else {
 				$kb = $this->db->get_where('kode_bantu', array('id' => $kode_bantu_id, 'aktif' => 1))->row();
-				if ( ! $kb || $kb->status !== $rule['pihak']) {
+				if (! $kb || $kb->status !== $rule['pihak']) {
 					$errors[] = 'Status Pihak di Kode Bantu harus sesuai (' . $rule['pihak'] . ').';
 				}
 			}
@@ -445,12 +457,12 @@ class Lumina_transaksi_model extends CI_Model
 		$ref_faktur_id = NULL;
 		$ref_transaksi_batal_id = NULL;
 		if (in_array($rule['grup_ref'], array('FP', 'FU'), TRUE)) {
-			if ( ! $ref_id) {
+			if (! $ref_id) {
 				$errors[] = 'Pilih faktur yang akan dilunasi pada kolom Ref.';
 			} else {
 				$faktur = $this->db->get_where('piutang_utang', array('id' => $ref_id))->row();
 				$expected_jenis = ($rule['grup_ref'] === 'FP') ? 'PIUTANG' : 'UTANG';
-				if ( ! $faktur) {
+				if (! $faktur) {
 					$errors[] = 'Faktur referensi tidak ditemukan.';
 				} elseif ($faktur->jenis_faktur !== $expected_jenis) {
 					$errors[] = 'Jenis faktur tidak sesuai dengan transaksi.';
@@ -468,11 +480,11 @@ class Lumina_transaksi_model extends CI_Model
 				}
 			}
 		} elseif ($rule['grup_ref'] === 'TRX') {
-			if ( ! $ref_id) {
+			if (! $ref_id) {
 				$errors[] = 'Pilih transaksi asal yang akan dibatalkan pada kolom Ref.';
 			} else {
 				$asal = $this->db->get_where('input_transaksi', array('id' => $ref_id))->row();
-				if ( ! $asal) {
+				if (! $asal) {
 					$errors[] = 'Transaksi referensi tidak ditemukan.';
 				} elseif ($asal->kode_jurnal === 'COR') {
 					$errors[] = 'Transaksi koreksi tidak bisa dibatalkan lagi.';
@@ -499,7 +511,7 @@ class Lumina_transaksi_model extends CI_Model
 		if ($is_pakai_item && $perlengkapan_id && $jumlah_unit > 0.0 && $tanggal !== '') {
 			$stats = $this->get_perlengkapan_stats($tanggal);
 			$item_stat = isset($stats[$perlengkapan_id]) ? $stats[$perlengkapan_id] : NULL;
-			if ( ! $item_stat || $item_stat['avg_cost'] <= 0.0) {
+			if (! $item_stat || $item_stat['avg_cost'] <= 0.0) {
 				$errors[] = 'Harga item belum ada (belum ada saldo awal atau pembelian hingga tanggal tersebut).';
 			} elseif ($jumlah_unit > $item_stat['stok_akhir'] + 0.0001) {
 				$errors[] = 'Stok perlengkapan tidak cukup (tersedia ' . number_format($item_stat['stok_akhir'], 2, ',', '.') . ' ' . $item_stat['satuan'] . ').';
@@ -510,13 +522,32 @@ class Lumina_transaksi_model extends CI_Model
 			}
 		}
 
-		// 13. Validasi Batas Kapitalisasi Pembelian Aset Tetap
+		// 13. Validasi Batas Kapitalisasi, Umur Manfaat & Nilai Residu Pembelian Aset Tetap
 		if ($is_beli_aset) {
 			$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
 			$batas_kap = $pengaturan ? (float) $pengaturan->batas_kapitalisasi : 500000.0;
+			$umur_def = ($pengaturan && (int) $pengaturan->umur_manfaat_default > 0)
+				? (int) $pengaturan->umur_manfaat_default
+				: 4;
+
 			if ($nominal < $batas_kap) {
 				$errors[] = 'Di bawah batas kapitalisasi aset (Rp ' . number_format($batas_kap, 0, ',', '.') . ') - catat sebagai Pembayaran Biaya Operasional.';
 			}
+
+			if ($umur_tahun === NULL) {
+				$umur_tahun = $umur_def;
+			} elseif ($umur_tahun < 1 || $umur_tahun > 100) {
+				$errors[] = 'Umur manfaat aset harus diisi antara 1 hingga 100 tahun.';
+			}
+
+			if ($nilai_residu < 0.0) {
+				$errors[] = 'Nilai residu aset tidak boleh negatif.';
+			} elseif ($nominal > 0.0 && $nilai_residu >= $nominal) {
+				$errors[] = 'Nilai residu aset harus lebih kecil daripada harga perolehan.';
+			}
+		} else {
+			$umur_tahun = NULL;
+			$nilai_residu = 0.0;
 		}
 
 		// 14. Peringatan duplikat non-blokir (cek transaksi tanggal, jenis, nominal, keterangan sama)
@@ -557,6 +588,12 @@ class Lumina_transaksi_model extends CI_Model
 			'kode_jurnal'            => $kode_jurnal,
 			'no_bukti'               => ($no_bukti !== '') ? $no_bukti : NULL,
 			'rule'                   => $rule,
+			'perlengkapan_id'        => $perlengkapan_id,
+			'kategori_aset_id'       => $kategori_aset_id,
+			'aset_tetap_id'          => $aset_tetap_id,
+			'umur_tahun'             => $umur_tahun,
+			'nilai_residu'           => $nilai_residu,
+			'kode_bantu_id'          => $kode_bantu_id,
 		);
 
 		return array(
@@ -579,7 +616,7 @@ class Lumina_transaksi_model extends CI_Model
 	public function simpan_transaksi($raw, $user_id = NULL, $tgl_lap = NULL)
 	{
 		$check = $this->validate_and_prepare($raw);
-		if ( ! $check['ok']) {
+		if (! $check['ok']) {
 			return array(
 				'ok'       => FALSE,
 				'errors'   => $check['errors'],
@@ -632,7 +669,9 @@ class Lumina_transaksi_model extends CI_Model
 					$p['keterangan'],
 					$p['kategori_aset_id'],
 					$p['tanggal'],
-					$p['nominal_dicatat']
+					$p['nominal_dicatat'],
+					$p['umur_tahun'],
+					$p['nilai_residu'],
 				);
 			} elseif ($rule['token_debet'] === '@DISP') {
 				$this->Lumina_aset_model->mark_disposed(
@@ -745,7 +784,7 @@ class Lumina_transaksi_model extends CI_Model
 		if ($rule['token_debet'] === '@REV') {
 			$asal = $this->db->get_where('input_transaksi', array('id' => (int) $p['ref_transaksi_batal_id']))->row();
 			$jurnal_asal = $this->db->get_where('jurnal_umum', array('transaksi_id' => (int) $p['ref_transaksi_batal_id']))->row();
-			if ( ! $asal || ! $jurnal_asal) {
+			if (! $asal || ! $jurnal_asal) {
 				throw new RuntimeException('Jurnal transaksi asal tidak ditemukan untuk dibatalkan.');
 			}
 
@@ -770,7 +809,7 @@ class Lumina_transaksi_model extends CI_Model
 		// 2. Pelepasan Aset Tetap (hingga 4-leg sesuai Input Transaksi!AQ:AS)
 		if ($rule['token_debet'] === '@DISP') {
 			$aset = $this->db->get_where('daftar_aset_tetap', array('id' => (int) $p['aset_tetap_id']))->row();
-			if ( ! $aset) {
+			if (! $aset) {
 				throw new RuntimeException('Aset tetap tidak ditemukan.');
 			}
 
@@ -843,14 +882,14 @@ class Lumina_transaksi_model extends CI_Model
 		}
 		if ($token === '@STOK' || $token === '@BEBANITEM') {
 			$item = $this->db->get_where('perlengkapan', array('id' => (int) $p['perlengkapan_id']))->row();
-			if ( ! $item) {
+			if (! $item) {
 				throw new RuntimeException('Item perlengkapan tidak ditemukan.');
 			}
 			return ($token === '@STOK') ? (int) $item->akun_stok_id : (int) $item->akun_beban_id;
 		}
 		if ($token === '@ASETKAT') {
 			$kat = $this->db->get_where('kategori_aset', array('id' => (int) $p['kategori_aset_id']))->row();
-			if ( ! $kat) {
+			if (! $kat) {
 				throw new RuntimeException('Kategori aset tidak ditemukan.');
 			}
 			return (int) $kat->akun_aset_id;
@@ -871,7 +910,7 @@ class Lumina_transaksi_model extends CI_Model
 	private function _get_akun_id_by_kode($kode)
 	{
 		$row = $this->db->get_where('kode_akun', array('kode_akun' => (string) $kode))->row();
-		if ( ! $row) {
+		if (! $row) {
 			throw new RuntimeException('Kode akun ' . $kode . ' tidak ditemukan di master Kode Akun.');
 		}
 		return (int) $row->id;
@@ -887,7 +926,7 @@ class Lumina_transaksi_model extends CI_Model
 	private function _apply_faktur_payment($faktur_id, $nominal_bayar)
 	{
 		$faktur = $this->db->get_where('piutang_utang', array('id' => (int) $faktur_id))->row();
-		if ( ! $faktur) {
+		if (! $faktur) {
 			throw new RuntimeException('Faktur pelunasan tidak ditemukan.');
 		}
 
@@ -911,14 +950,14 @@ class Lumina_transaksi_model extends CI_Model
 	private function _apply_cancellation_side_effects($trx_asal_id, $tgl_koreksi)
 	{
 		$asal = $this->db->get_where('input_transaksi', array('id' => (int) $trx_asal_id))->row();
-		if ( ! $asal) {
+		if (! $asal) {
 			return;
 		}
 
 		$this->db->where('id', (int) $trx_asal_id)->update('input_transaksi', array('status' => 'DIBATALKAN'));
 
 		$rule_asal = $this->db->get_where('jenis_transaksi', array('id' => (int) $asal->jenis_transaksi_id))->row();
-		if ( ! $rule_asal) {
+		if (! $rule_asal) {
 			return;
 		}
 

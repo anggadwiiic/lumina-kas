@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Controller Input Transaksi pintar LUMINA (25 Jenis Transaksi).
@@ -31,7 +31,7 @@ class Transaksi extends Auth_Controller
 
 		// Bangun Ringkasan Jurnal (Debet / Kredit) per transaksi sesuai kolom V pada sheet Input Transaksi Excel
 		$ringkasan_map = array();
-		if ( ! empty($rows)) {
+		if (! empty($rows)) {
 			$trx_ids = array_map('intval', array_column($rows, 'id'));
 			$jurnal_lines = $this->db
 				->select('ju.transaksi_id, ka.nama_akun, d.debet, d.kredit')
@@ -71,15 +71,17 @@ class Transaksi extends Auth_Controller
 		$this->load->view('partials/footer', $data);
 	}
 
-	/**
-	 * Halaman formulir khusus untuk mencatat transaksi baru atau jurnal pembalik (?batal=ID).
-	 */
 	public function tambah()
 	{
 		$this->authorize('input_transaksi', 'tambah');
 
 		$periode = $this->get_active_periode();
 		$meta = $this->Lumina_transaksi_model->get_form_metadata($periode['tgl_lap']);
+		$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
+		$umur_manfaat_default = ($pengaturan && (int) $pengaturan->umur_manfaat_default > 0)
+			? (int) $pengaturan->umur_manfaat_default
+			: 4;
+
 		$batal_id = (int) $this->input->get('batal');
 		$batal_trx = NULL;
 
@@ -93,11 +95,12 @@ class Transaksi extends Auth_Controller
 		}
 
 		$data = array(
-			'title'      => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi Baru',
-			'breadcrumb' => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi',
-			'periode'    => $periode,
-			'meta'       => $meta,
-			'batal_trx'  => $batal_trx,
+			'title'                => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi Baru',
+			'breadcrumb'           => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi',
+			'periode'              => $periode,
+			'meta'                 => $meta,
+			'umur_manfaat_default' => $umur_manfaat_default,
+			'batal_trx'            => $batal_trx,
 		);
 
 		$this->load->view('partials/head', $data);
@@ -146,7 +149,7 @@ class Transaksi extends Auth_Controller
 
 		$trx_id = (int) $this->input->post('trx_id');
 		$asal = $this->db->get_where('input_transaksi', array('id' => $trx_id))->row();
-		if ( ! $asal) {
+		if (! $asal) {
 			return $this->json_response(array(
 				'ok'     => FALSE,
 				'errors' => array('Transaksi yang dipilih tidak ditemukan.'),
@@ -154,7 +157,7 @@ class Transaksi extends Auth_Controller
 		}
 
 		$cor_rule = $this->db->get_where('jenis_transaksi', array('token_debet' => '@REV', 'aktif' => 1))->row();
-		if ( ! $cor_rule) {
+		if (! $cor_rule) {
 			return $this->json_response(array(
 				'ok'     => FALSE,
 				'errors' => array('Aturan pembatalan (COR) belum tersedia.'),
@@ -188,7 +191,7 @@ class Transaksi extends Auth_Controller
 		$this->authorize('input_transaksi', 'lihat');
 
 		$tanggal = trim((string) $this->input->get('tanggal', TRUE));
-		if ( ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
+		if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
 			$tanggal = date('Y-m-d');
 		}
 

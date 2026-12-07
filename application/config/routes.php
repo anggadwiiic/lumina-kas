@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 $route['default_controller'] = 'Auth';
 $route['404_override'] = 'Errors/not_found';
@@ -20,6 +20,7 @@ $route['(?i:piutangutang)'] = 'Operasional/piutang_utang';
 $route['(?i:perlengkapan)'] = 'Operasional/perlengkapan';
 $route['(?i:asettetap)'] = 'Operasional/aset_tetap';
 $route['(?i:penyusutan)'] = 'Operasional/penyusutan';
+$route['KategoriAset'] = 'Operasional/kategori_aset';
 
 $route['(?i:master)/(kode_akun_form|kode_bantu_form|simpan_akun|simpan_bantu)'] = 'Master/$1';
 $route['(?i:master)/(kode_akun_form|kode_bantu_form)/(:num)'] = 'Master/$1/$2';
