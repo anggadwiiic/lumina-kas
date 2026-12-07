@@ -222,8 +222,7 @@ class Master extends Auth_Controller
 			$this->session->set_flashdata('lumina_err', 'Gagal menyimpan data kode akun.');
 			redirect($form_url);
 		}
-
-		$this->Lumina_aset_model->sync_aset_from_saldo_awal($akun_id, $tgl_awal);
+		
 		$this->session->set_flashdata('lumina_ok', $msg_ok);
 		redirect('KodeAkun');
 	}
