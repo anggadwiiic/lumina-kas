@@ -50,7 +50,7 @@ Aplikasi ini merupakan sistem akuntansi dan manajemen keuangan UMKM yang dibangu
 
 ## Instalasi
 
-1. Clone repositori ini ke direktori web server lokal (ex: `C:\laragon\www\bukuzilla`).
+1. Clone repositori ini ke direktori web server lokal (ex: `C:\laragon\www\lumina-kas`).
 2. Buat database MySQL bernama `lumina_tes`, lalu impor struktur dan data awal database.
 3. Sesuaikan konfigurasi koneksi database pada file `application/config/database.php`.
-4. Akses aplikasi melalui browser (ex: `http://bukuzilla.test` atau `http://localhost/bukuzilla`).
+4. Akses aplikasi melalui browser (ex: `http://lumina-kas.test` atau `http://localhost/lumina-kas`).
