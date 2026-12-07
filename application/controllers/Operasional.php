@@ -367,6 +367,193 @@ class Operasional extends Auth_Controller
 	}
 
 	/**
+	 * Menampilkan daftar master kategori aset tetap beserta pemetaan akun default-nya.
+	 */
+	public function kategori_aset()
+	{
+		$this->authorize('kategori_aset', 'lihat');
+
+		$rows = $this->db
+			->select('
+				k.*,
+				CONCAT(ka.kode_akun, " - ", ka.nama_akun) AS akun_aset,
+				CONCAT(kak.kode_akun, " - ", kak.nama_akun) AS akun_akumulasi,
+				CONCAT(kb.kode_akun, " - ", kb.nama_akun) AS akun_beban
+			')
+			->from('kategori_aset AS k')
+			->join('kode_akun AS ka', 'ka.id = k.akun_aset_id', 'left')
+			->join('kode_akun AS kak', 'kak.id = k.akun_akumulasi_id', 'left')
+			->join('kode_akun AS kb', 'kb.id = k.akun_beban_susut_id', 'left')
+			->order_by('k.nama_kategori', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render_view('operasional/kategori_aset', array(
+			'title' => 'Kategori Aset Tetap',
+			'rows'  => $rows,
+		));
+	}
+
+	/**
+	 * Formulir untuk menambah atau mengubah Kategori Aset Tetap.
+	 *
+	 * @param int $id ID kategori aset (0 = tambah baru)
+	 */
+	public function kategori_aset_form($id = 0)
+	{
+		$id = (int) $id;
+		$this->authorize('kategori_aset', $id > 0 ? 'ubah' : 'tambah');
+
+		$item = NULL;
+		if ($id > 0) {
+			$item = $this->db->get_where('kategori_aset', array('id' => $id))->row();
+			if (! $item) {
+				$this->session->set_flashdata('lumina_err', 'Kategori aset tidak ditemukan.');
+				redirect('KategoriAset');
+			}
+		}
+
+		// Daftar akun Aset Tetap (Neraca - Debet)
+		$akun_aset = $this->db
+			->from('kode_akun')
+			->where('aktif', 1)
+			->where('pos_laporan', 'NERACA')
+			->where('pos_saldo', 'DEBET')
+			->order_by('kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		// Daftar akun Akumulasi Penyusutan (Neraca - Kredit)
+		$akun_akumulasi = $this->db
+			->from('kode_akun')
+			->where('aktif', 1)
+			->where('pos_laporan', 'NERACA')
+			->where('pos_saldo', 'KREDIT')
+			->order_by('kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		// Daftar akun Beban Penyusutan (Laba Rugi - Debet)
+		$akun_beban = $this->db
+			->from('kode_akun')
+			->where('aktif', 1)
+			->where('pos_laporan', 'LABA RUGI')
+			->where('pos_saldo', 'DEBET')
+			->order_by('kode_akun', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render_view('operasional/kategori_aset_form', array(
+			'title'          => $item ? 'Ubah Kategori Aset: ' . $item->nama_kategori : 'Tambah Kategori Aset',
+			'item'           => $item,
+			'akun_aset'      => $akun_aset,
+			'akun_akumulasi' => $akun_akumulasi,
+			'akun_beban'     => $akun_beban,
+		));
+	}
+
+	/**
+	 * Menyimpan kategori aset baru atau memperbarui data kategori aset yang ada.
+	 */
+	public function simpan_kategori_aset()
+	{
+		$id = (int) $this->input->post('id');
+		$this->authorize('kategori_aset', $id > 0 ? 'ubah' : 'tambah');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KategoriAset');
+		}
+
+		$form_url            = $id > 0 ? 'Operasional/kategori_aset_form/' . $id : 'Operasional/kategori_aset_form';
+		$nama_kategori       = trim((string) $this->input->post('nama_kategori', TRUE));
+		$akun_aset_id        = (int) $this->input->post('akun_aset_id');
+		$akun_akumulasi_id   = (int) $this->input->post('akun_akumulasi_id');
+		$akun_beban_susut_id = (int) $this->input->post('akun_beban_susut_id');
+		$aktif               = $this->input->post('aktif') ? 1 : 0;
+
+		if ($nama_kategori === '') {
+			$this->session->set_flashdata('lumina_err', 'Nama kategori aset wajib diisi.');
+			redirect($form_url);
+		}
+
+		$valid_aset  = $this->db->where('id', $akun_aset_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
+		$valid_akum  = $this->db->where('id', $akun_akumulasi_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
+		$valid_beban = $this->db->where('id', $akun_beban_susut_id)->where('aktif', 1)->count_all_results('kode_akun') > 0;
+
+		if (! $valid_aset || ! $valid_akum || ! $valid_beban) {
+			$this->session->set_flashdata('lumina_err', 'Akun Aset, Akun Akumulasi, dan Akun Beban Penyusutan wajib dipilih dari akun aktif.');
+			redirect($form_url);
+		}
+
+		$dup = $this->db
+			->where('nama_kategori', $nama_kategori)
+			->where('id !=', $id)
+			->count_all_results('kategori_aset');
+
+		if ($dup > 0) {
+			$this->session->set_flashdata('lumina_err', 'Nama kategori "' . $nama_kategori . '" sudah terdaftar.');
+			redirect($form_url);
+		}
+
+		$data = array(
+			'nama_kategori'       => $nama_kategori,
+			'akun_aset_id'        => $akun_aset_id,
+			'akun_akumulasi_id'   => $akun_akumulasi_id,
+			'akun_beban_susut_id' => $akun_beban_susut_id,
+			'aktif'               => $aktif,
+		);
+
+		if ($id > 0) {
+			$this->db->where('id', $id)->update('kategori_aset', $data);
+			$this->session->set_flashdata('lumina_ok', 'Kategori aset "' . $nama_kategori . '" berhasil diperbarui.');
+		} else {
+			// Default agar mengikuti pengaturan.umur_manfaat_default & residu 0% saat pembelian aset
+			$data['umur_tahun']    = 0;
+			$data['residu_persen'] = 0.00;
+			$this->db->insert('kategori_aset', $data);
+			$this->session->set_flashdata('lumina_ok', 'Kategori aset baru "' . $nama_kategori . '" berhasil ditambahkan.');
+		}
+
+		redirect('KategoriAset');
+	}
+
+	/**
+	 * Menghapus kategori aset secara permanen hanya jika belum dipakai pada
+	 * Daftar Aset Tetap maupun Input Transaksi.
+	 *
+	 * @param int $id ID kategori aset target.
+	 */
+	public function hapus_kategori_aset($id)
+	{
+		$this->authorize('kategori_aset', 'hapus');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('KategoriAset');
+		}
+
+		$kat_id = (int) $id;
+		$kat = $kat_id > 0 ? $this->db->get_where('kategori_aset', array('id' => $kat_id))->row() : NULL;
+		if (! $kat) {
+			$this->session->set_flashdata('lumina_err', 'Kategori aset tidak ditemukan.');
+			redirect('KategoriAset');
+		}
+
+		if ($this->db->where('kategori_aset_id', $kat_id)->count_all_results('daftar_aset_tetap') > 0) {
+			$this->session->set_flashdata('lumina_err', 'Kategori "' . $kat->nama_kategori . '" tidak dapat dihapus karena sudah digunakan pada Daftar Aset Tetap. Nonaktifkan saja.');
+			redirect('KategoriAset');
+		}
+
+		if ($this->db->where('kategori_aset_id', $kat_id)->count_all_results('input_transaksi') > 0) {
+			$this->session->set_flashdata('lumina_err', 'Kategori "' . $kat->nama_kategori . '" tidak dapat dihapus karena sudah tercatat pada Input Transaksi. Nonaktifkan saja.');
+			redirect('KategoriAset');
+		}
+
+		$this->db->where('id', $kat_id)->delete('kategori_aset');
+		$this->session->set_flashdata('lumina_ok', 'Kategori aset "' . $kat->nama_kategori . '" berhasil dihapus.');
+		redirect('KategoriAset');
+	}
+
+	/**
 	 * Menampilkan daftar inventaris aset tetap beserta kode akun aset terkait
 	 * dan rincian penyusutan per bulan.
 	 */

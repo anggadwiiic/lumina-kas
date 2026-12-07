@@ -26,6 +26,7 @@ $lumina_menu_groups = array(
       array('modul' => 'kas_bank', 'nama' => 'Kas & Bank', 'link' => 'KasBank', 'icon' => 'ni-money-coins'),
       array('modul' => 'piutang_utang', 'nama' => 'Piutang & Utang', 'link' => 'PiutangUtang', 'icon' => 'ni-credit-card'),
       array('modul' => 'perlengkapan', 'nama' => 'Perlengkapan', 'link' => 'Perlengkapan', 'icon' => 'ni-box-2'),
+      array('modul' => 'kategori_aset', 'nama' => 'Kategori Aset', 'link' => 'KategoriAset', 'icon' => 'ni-tag'),
       array('modul' => 'daftar_aset_tetap', 'nama' => 'Daftar Aset Tetap', 'link' => 'AsetTetap', 'icon' => 'ni-building'),
       array('modul' => 'penyusutan', 'nama' => 'Penyusutan', 'link' => 'Penyusutan', 'icon' => 'ni-chart-bar-32'),
     ),

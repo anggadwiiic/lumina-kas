@@ -51,14 +51,16 @@ class Lumina_aset_model extends CI_Model
 	/**
 	 * Daftarkan aset tetap baru secara otomatis dari transaksi Pembelian Aset Tetap.
 	 *
-	 * @param int    $transaksi_beli_id ID baris pada tabel input_transaksi
-	 * @param string $nama_aset         Nama aset (diambil dari keterangan transaksi)
-	 * @param int    $kategori_aset_id  ID kategori pada tabel kategori_aset
-	 * @param string $tgl_perolehan     Tanggal pembelian (Y-m-d)
-	 * @param float  $harga_perolehan   Harga perolehan (>= batas_kapitalisasi)
-	 * @return int   ID aset yang baru dibuat
+	 * @param int        $transaksi_beli_id ID baris pada tabel input_transaksi
+	 * @param string     $nama_aset         Nama aset (diambil dari keterangan transaksi)
+	 * @param int        $kategori_aset_id  ID kategori pada tabel kategori_aset
+	 * @param string     $tgl_perolehan     Tanggal pembelian (Y-m-d)
+	 * @param float      $harga_perolehan   Harga perolehan (>= batas_kapitalisasi)
+	 * @param int|null   $umur_tahun        Umur manfaat dalam tahun dari input transaksi
+	 * @param float|null $nilai_residu      Nilai residu (Rp) dari input transaksi
+	 * @return int       ID aset yang baru dibuat
 	 */
-	public function register_from_transaksi($transaksi_beli_id, $nama_aset, $kategori_aset_id, $tgl_perolehan, $harga_perolehan)
+	public function register_from_transaksi($transaksi_beli_id, $nama_aset, $kategori_aset_id, $tgl_perolehan, $harga_perolehan, $umur_tahun = NULL, $nilai_residu = NULL)
 	{
 		$kategori = $this->db->get_where('kategori_aset', array('id' => (int) $kategori_aset_id))->row();
 		$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
@@ -67,11 +69,33 @@ class Lumina_aset_model extends CI_Model
 			throw new RuntimeException('Kategori aset tidak ditemukan.');
 		}
 
-		$umur_default = $pengaturan ? (int) $pengaturan->umur_manfaat_default : 4;
-		$umur_tahun = ((int) $kategori->umur_tahun > 0) ? (int) $kategori->umur_tahun : $umur_default;
-		$residu_persen = (float) $kategori->residu_persen;
-		$nilai_residu = (float) round((float) $harga_perolehan * ($residu_persen / 100.0), 0);
-		$susut_per_bulan = $this->calculate_monthly_depreciation($harga_perolehan, $nilai_residu, $umur_tahun);
+		$harga_perolehan = round((float) $harga_perolehan, 2);
+		$umur_default = ($pengaturan && (int) $pengaturan->umur_manfaat_default > 0)
+			? (int) $pengaturan->umur_manfaat_default
+			: 4;
+
+		// Prioritaskan umur_tahun dari form transaksi; fallback ke kategori lalu pengaturan default
+		if ($umur_tahun !== NULL && (int) $umur_tahun > 0) {
+			$umur_final = (int) $umur_tahun;
+		} elseif ((int) $kategori->umur_tahun > 0) {
+			$umur_final = (int) $kategori->umur_tahun;
+		} else {
+			$umur_final = $umur_default;
+		}
+
+		// Prioritaskan nominal nilai_residu (Rp) dari form transaksi; fallback ke persentase kategori (0%)
+		if ($nilai_residu !== NULL) {
+			$residu_final = round(max(0.0, (float) $nilai_residu), 2);
+		} else {
+			$residu_persen = (float) $kategori->residu_persen;
+			$residu_final = (float) round($harga_perolehan * ($residu_persen / 100.0), 0);
+		}
+
+		if ($residu_final >= $harga_perolehan) {
+			throw new RuntimeException('Nilai residu harus lebih kecil daripada harga perolehan aset.');
+		}
+
+		$susut_per_bulan = $this->calculate_monthly_depreciation($harga_perolehan, $residu_final, $umur_final);
 
 		// Konvensi bulan penuh: penyusutan dimulai pada awal bulan tanggal perolehan.
 		$mulai_disusutkan = date('Y-m-01', strtotime($tgl_perolehan));
@@ -84,9 +108,9 @@ class Lumina_aset_model extends CI_Model
 			'transaksi_beli_id' => (int) $transaksi_beli_id,
 			'tgl_perolehan'     => $tgl_perolehan,
 			'mulai_disusutkan'  => $mulai_disusutkan,
-			'harga_perolehan'   => (float) $harga_perolehan,
-			'umur_tahun'        => $umur_tahun,
-			'nilai_residu'      => $nilai_residu,
+			'harga_perolehan'   => $harga_perolehan,
+			'umur_tahun'        => $umur_final,
+			'nilai_residu'      => $residu_final,
 			'akum_awal'         => 0.00,
 			'susut_per_bulan'   => $susut_per_bulan,
 			'akun_aset_id'      => (int) $kategori->akun_aset_id,
@@ -99,7 +123,6 @@ class Lumina_aset_model extends CI_Model
 		$this->db->insert('daftar_aset_tetap', $data);
 		return (int) $this->db->insert_id();
 	}
-
 	/**
 	 * Hitung total akumulasi penyusutan aset sebelum tanggal pelepasan.
 	 * Rumus Excel (Input Transaksi!BR): akum_awal + SUM(penyusutan WHERE tgl_akhir_bulan < tgl_pelepasan).
