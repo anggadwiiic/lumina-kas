@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="<?= site_url('assets/assets/vendor/datatables.net-responsive-bs4/css/responsive.bootstrap4.min.css') ?>">
   <link rel="stylesheet" href="<?= site_url('assets/assets/vendor/datatables.net-select-bs4/css/select.bootstrap4.min.css') ?>">
   <link rel="stylesheet" href="<?= site_url('assets/assets/vendor/animate.css/animate.min.css') ?>">
+  <link rel="stylesheet" href="<?= site_url('assets/assets/vendor/chart.js/dist/Chart.min.css') ?>">
   <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/fixedcolumns/3.3.3/css/fixedColumns.bootstrap4.min.css">
   <link rel="stylesheet" href="<?= site_url('assets/assets/css/argon.css?v=1.1.0') ?>" type="text/css">
   <style>
@@ -127,7 +128,7 @@
       border-radius: 999px;
     }
 
-    .lumina-sidebar-group + .lumina-sidebar-group {
+    .lumina-sidebar-group+.lumina-sidebar-group {
       margin-top: 8px;
       padding-top: 8px;
       border-top: 1px solid #f1f5f9;
@@ -234,7 +235,7 @@
 
     /* Nonaktifkan transisi saat inisialisasi awal halaman agar sidebar collapsed tidak berkedip */
     body.lumina-preload #sidenav-main.lumina-sidebar,
-    body.lumina-preload #sidenav-main + #panel,
+    body.lumina-preload #sidenav-main+#panel,
     body.lumina-preload .navbar-top,
     body.lumina-preload .lumina-brand-text,
     body.lumina-preload .lumina-sidebar-text,
@@ -283,7 +284,7 @@
     }
 
     @media (min-width: 1200px) {
-      #sidenav-main + #panel {
+      #sidenav-main+#panel {
         margin-left: 256px !important;
         transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       }
@@ -300,7 +301,7 @@
         left: 68px;
       }
 
-      body.lumina-sidebar-collapsed #sidenav-main + #panel {
+      body.lumina-sidebar-collapsed #sidenav-main+#panel {
         margin-left: 68px !important;
       }
 
@@ -308,7 +309,7 @@
         opacity: 0;
       }
 
-      body.lumina-sidebar-collapsed .lumina-sidebar-group + .lumina-sidebar-group {
+      body.lumina-sidebar-collapsed .lumina-sidebar-group+.lumina-sidebar-group {
         border-top-color: #e2e8f0;
       }
 
@@ -339,7 +340,7 @@
         transform: translateX(-100%);
       }
 
-      #sidenav-main + #panel {
+      #sidenav-main+#panel {
         margin-left: 0 !important;
       }
 
@@ -355,8 +356,9 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+
       #sidenav-main.lumina-sidebar,
-      #sidenav-main + #panel,
+      #sidenav-main+#panel,
       .lumina-brand-text,
       .lumina-sidebar-text,
       .lumina-sidebar-link {
@@ -1033,18 +1035,18 @@
         max-width: 100%;
       }
 
-      .card > .card-header.d-flex {
+      .card>.card-header.d-flex {
         flex-direction: column;
         align-items: stretch !important;
         gap: 0.75rem !important;
         padding: 1rem 1rem 0.9rem !important;
       }
 
-      .card > .card-header.d-flex > div:last-child {
+      .card>.card-header.d-flex>div:last-child {
         width: 100%;
       }
 
-      .card > .card-header .badge-primary {
+      .card>.card-header .badge-primary {
         white-space: normal;
         text-align: left;
         line-height: 1.35;

@@ -28,20 +28,24 @@
               </div>
             </div>
             <div class="card-body">
-              <style>
+              <!-- style table -->
+              <!-- <style>
                 .lumina-trx-table td {
                   vertical-align: top;
                   white-space: normal;
                 }
+
                 .lumina-trx-sub {
                   font-size: 0.75rem;
                   color: #475569;
                   margin-top: 0.15rem;
                 }
+
                 @media (max-width: 767.98px) {
                   .lumina-trx-table thead {
                     display: none;
                   }
+
                   .lumina-trx-table,
                   .lumina-trx-table tbody,
                   .lumina-trx-table tr,
@@ -49,6 +53,7 @@
                     display: block;
                     width: 100%;
                   }
+
                   .lumina-trx-table tbody tr {
                     border: 1px solid #e2e8f0;
                     border-radius: 0.5rem;
@@ -56,6 +61,7 @@
                     padding: 0.5rem 0.75rem;
                     background-color: #ffffff;
                   }
+
                   .lumina-trx-table tbody td {
                     display: flex;
                     justify-content: space-between;
@@ -65,9 +71,11 @@
                     border-top: 1px solid #f1f5f9;
                     text-align: right !important;
                   }
+
                   .lumina-trx-table tbody td:first-child {
                     border-top: none;
                   }
+
                   .lumina-trx-table tbody td::before {
                     content: attr(data-label);
                     font-size: 0.75rem;
@@ -76,12 +84,13 @@
                     text-align: left;
                     flex-shrink: 0;
                   }
+
                   .lumina-trx-table .btn-batal-trx {
                     min-height: 40px;
                     padding: 0.45rem 0.9rem;
                   }
                 }
-              </style>
+              </style> -->
               <div class="table-responsive">
                 <table class="table table-hover align-items-center lumina-trx-table">
                   <thead class="thead-light">
@@ -134,10 +143,10 @@
                           <td data-label="Aksi" class="no-print">
                             <?php if ($r['status'] === 'OK' && $r['kode_jurnal'] !== 'COR'): ?>
                               <button type="button"
-                                      class="btn btn-sm btn-outline-danger btn-batal-trx"
-                                      data-trx-id="<?= (int) $r['id'] ?>"
-                                      data-trx-kode="<?= html_escape($r['id_transaksi']) ?>"
-                                      data-trx-ket="<?= html_escape($r['keterangan']) ?>">
+                                class="btn btn-sm btn-outline-danger btn-batal-trx"
+                                data-trx-id="<?= (int) $r['id'] ?>"
+                                data-trx-kode="<?= html_escape($r['id_transaksi']) ?>"
+                                data-trx-ket="<?= html_escape($r['keterangan']) ?>">
                                 Batalkan
                               </button>
                             <?php else: ?>
@@ -182,11 +191,15 @@
                   body.append('trx_id', trxId);
 
                   fetch('<?= site_url('Transaksi/batalkan') ?>', {
-                    method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    body: body
-                  })
-                    .then(function(r) { return r.json(); })
+                      method: 'POST',
+                      headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                      },
+                      body: body
+                    })
+                    .then(function(r) {
+                      return r.json();
+                    })
                     .then(function(res) {
                       if (res.ok) {
                         window.location.reload();

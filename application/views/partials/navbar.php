@@ -1,69 +1,71 @@
 <?php
+
 /**
  * Sidebar navigasi dan topbar aplikasi LUMINA.
  * Menu dikelompokkan mengikuti alur sheet Excel LUMINA dan disaring otomatis berdasarkan RBAC user aktif.
  */
 $lumina_menu_groups = array(
-	array(
-		'label' => 'Utama',
-		'items' => array(
-			array('modul' => 'home', 'nama' => 'Home', 'link' => 'Dashboard', 'icon' => 'ni-tv-2'),
-		),
-	),
-	array(
-		'label' => 'Operasional',
-		'items' => array(
-			array('modul' => 'input_transaksi', 'nama' => 'Input Transaksi', 'link' => 'Transaksi', 'icon' => 'ni-fat-add'),
-			array('modul' => 'jurnal_umum', 'nama' => 'Jurnal Umum', 'link' => 'Jurnal', 'icon' => 'ni-collection'),
-			array('modul' => 'kas_bank', 'nama' => 'Kas & Bank', 'link' => 'KasBank', 'icon' => 'ni-money-coins'),
-			array('modul' => 'piutang_utang', 'nama' => 'Piutang & Utang', 'link' => 'PiutangUtang', 'icon' => 'ni-credit-card'),
-			array('modul' => 'perlengkapan', 'nama' => 'Perlengkapan', 'link' => 'Perlengkapan', 'icon' => 'ni-box-2'),
-			array('modul' => 'daftar_aset_tetap', 'nama' => 'Daftar Aset Tetap', 'link' => 'AsetTetap', 'icon' => 'ni-building'),
-			array('modul' => 'penyusutan', 'nama' => 'Penyusutan', 'link' => 'Penyusutan', 'icon' => 'ni-chart-bar-32'),
-		),
-	),
-	array(
-		'label' => 'Master',
-		'items' => array(
-			array('modul' => 'kode_akun', 'nama' => 'Kode Akun', 'link' => 'KodeAkun', 'icon' => 'ni-bullet-list-67'),
-			array('modul' => 'kode_bantu', 'nama' => 'Kode Bantu', 'link' => 'KodeBantu', 'icon' => 'ni-badge'),
-		),
-	),
-	array(
-		'label' => 'Laporan',
-		'items' => array(
-			array('modul' => 'buku_besar', 'nama' => 'Buku Besar', 'link' => 'BukuBesar', 'icon' => 'ni-book-bookmark'),
-			array('modul' => 'buku_besar_pembantu', 'nama' => 'Buku Besar Pembantu', 'link' => 'BukuBesarPembantu', 'icon' => 'ni-single-copy-04'),
-			array('modul' => 'neraca_saldo', 'nama' => 'Neraca Saldo', 'link' => 'NeracaSaldo', 'icon' => 'ni-align-left-2'),
-			array('modul' => 'neraca_lajur', 'nama' => 'Neraca Lajur', 'link' => 'NeracaLajur', 'icon' => 'ni-ungroup'),
-			array('modul' => 'laba_rugi', 'nama' => 'Laba Rugi', 'link' => 'LabaRugi', 'icon' => 'ni-chart-pie-35'),
-			array('modul' => 'neraca', 'nama' => 'Neraca', 'link' => 'Neraca', 'icon' => 'ni-paper-diploma'),
-			array('modul' => 'analisis_proyek', 'nama' => 'Analisis Proyek', 'link' => 'AnalisisProyek', 'icon' => 'ni-briefcase-24'),
-			array('modul' => 'anggaran', 'nama' => 'Anggaran', 'link' => 'Anggaran', 'icon' => 'ni-calendar-grid-58'),
-		),
-	),
-	array(
-		'label' => 'Sistem',
-		'items' => array(
-			array('modul' => 'kontrol_audit', 'nama' => 'Kontrol & Audit', 'link' => 'KontrolAudit', 'icon' => 'ni-check-bold'),
-			array('modul' => 'pengaturan', 'nama' => 'Pengaturan', 'link' => 'Pengaturan', 'icon' => 'ni-settings-gear-65'),
-			array('modul' => 'manajemen_user', 'nama' => 'Manajemen User', 'link' => 'Users', 'icon' => 'ni-circle-08'),
-		),
-	),
+  array(
+    'label' => 'Utama',
+    'items' => array(
+      array('modul' => 'home', 'nama' => 'Home', 'link' => 'Dashboard', 'icon' => 'ni-tv-2'),
+    ),
+  ),
+  array(
+    'label' => 'Master',
+    'items' => array(
+      array('modul' => 'kode_akun', 'nama' => 'Kode Akun', 'link' => 'KodeAkun', 'icon' => 'ni-bullet-list-67'),
+      array('modul' => 'kode_bantu', 'nama' => 'Kode Bantu', 'link' => 'KodeBantu', 'icon' => 'ni-badge'),
+    ),
+  ),
+  array(
+    'label' => 'Operasional',
+    'items' => array(
+      array('modul' => 'input_transaksi', 'nama' => 'Input Transaksi', 'link' => 'Transaksi', 'icon' => 'ni-fat-add'),
+      array('modul' => 'jurnal_umum', 'nama' => 'Jurnal Umum', 'link' => 'Jurnal', 'icon' => 'ni-collection'),
+      array('modul' => 'kas_bank', 'nama' => 'Kas & Bank', 'link' => 'KasBank', 'icon' => 'ni-money-coins'),
+      array('modul' => 'piutang_utang', 'nama' => 'Piutang & Utang', 'link' => 'PiutangUtang', 'icon' => 'ni-credit-card'),
+      array('modul' => 'perlengkapan', 'nama' => 'Perlengkapan', 'link' => 'Perlengkapan', 'icon' => 'ni-box-2'),
+      array('modul' => 'daftar_aset_tetap', 'nama' => 'Daftar Aset Tetap', 'link' => 'AsetTetap', 'icon' => 'ni-building'),
+      array('modul' => 'penyusutan', 'nama' => 'Penyusutan', 'link' => 'Penyusutan', 'icon' => 'ni-chart-bar-32'),
+    ),
+  ),
+
+  array(
+    'label' => 'Laporan',
+    'items' => array(
+      array('modul' => 'buku_besar', 'nama' => 'Buku Besar', 'link' => 'BukuBesar', 'icon' => 'ni-book-bookmark'),
+      array('modul' => 'buku_besar_pembantu', 'nama' => 'Buku Besar Pembantu', 'link' => 'BukuBesarPembantu', 'icon' => 'ni-single-copy-04'),
+      array('modul' => 'neraca_saldo', 'nama' => 'Neraca Saldo', 'link' => 'NeracaSaldo', 'icon' => 'ni-align-left-2'),
+      array('modul' => 'neraca_lajur', 'nama' => 'Neraca Lajur', 'link' => 'NeracaLajur', 'icon' => 'ni-ungroup'),
+      array('modul' => 'laba_rugi', 'nama' => 'Laba Rugi', 'link' => 'LabaRugi', 'icon' => 'ni-chart-pie-35'),
+      array('modul' => 'neraca', 'nama' => 'Neraca', 'link' => 'Neraca', 'icon' => 'ni-paper-diploma'),
+      array('modul' => 'analisis_proyek', 'nama' => 'Analisis Proyek', 'link' => 'AnalisisProyek', 'icon' => 'ni-briefcase-24'),
+      array('modul' => 'anggaran', 'nama' => 'Anggaran', 'link' => 'Anggaran', 'icon' => 'ni-calendar-grid-58'),
+    ),
+  ),
+  array(
+    'label' => 'Sistem',
+    'items' => array(
+      array('modul' => 'kontrol_audit', 'nama' => 'Kontrol & Audit', 'link' => 'KontrolAudit', 'icon' => 'ni-check-bold'),
+      array('modul' => 'pengaturan', 'nama' => 'Pengaturan', 'link' => 'Pengaturan', 'icon' => 'ni-settings-gear-65'),
+      array('modul' => 'manajemen_user', 'nama' => 'Manajemen User', 'link' => 'Users', 'icon' => 'ni-circle-08'),
+    ),
+  ),
 );
 $seg1 = strtolower((string) $this->uri->segment(1));
 $seg2 = strtolower((string) $this->uri->segment(2));
 $active_link = $seg1;
 if ($seg1 === '' || $seg1 === 'home') {
-	$active_link = 'dashboard';
+  $active_link = 'dashboard';
 } elseif ($seg1 === 'operasional' && strpos($seg2, 'perlengkapan') === 0) {
-	$active_link = 'perlengkapan';
+  $active_link = 'perlengkapan';
 } elseif ($seg1 === 'laporan' && strpos($seg2, 'anggaran') === 0) {
-	$active_link = 'anggaran';
+  $active_link = 'anggaran';
 } elseif ($seg1 === 'master' && strpos($seg2, 'kode_akun') === 0) {
-	$active_link = 'kodeakun';
+  $active_link = 'kodeakun';
 } elseif ($seg1 === 'master' && strpos($seg2, 'kode_bantu') === 0) {
-	$active_link = 'kodebantu';
+  $active_link = 'kodebantu';
 }
 ?>
 <aside class="lumina-sidebar" id="sidenav-main" aria-label="Menu Samping">
@@ -80,15 +82,15 @@ if ($seg1 === '' || $seg1 === 'home') {
   <div class="lumina-sidebar-scroll">
     <?php foreach ($lumina_menu_groups as $group): ?>
       <?php
-        $visible_items = array();
-        foreach ($group['items'] as $item) {
-          if (rbac_can($item['modul'], 'lihat')) {
-            $visible_items[] = $item;
-          }
+      $visible_items = array();
+      foreach ($group['items'] as $item) {
+        if (rbac_can($item['modul'], 'lihat')) {
+          $visible_items[] = $item;
         }
-        if (empty($visible_items)) {
-          continue;
-        }
+      }
+      if (empty($visible_items)) {
+        continue;
+      }
       ?>
       <div class="lumina-sidebar-group">
         <div class="lumina-sidebar-heading"><?= html_escape($group['label']) ?></div>
@@ -97,9 +99,9 @@ if ($seg1 === '' || $seg1 === 'home') {
             <?php $is_active = ($active_link === strtolower($item['link'])); ?>
             <li class="lumina-sidebar-item">
               <a class="lumina-sidebar-link <?= $is_active ? 'active' : '' ?>"
-                 href="<?= site_url($item['link']) ?>"
-                 data-lumina-tip="<?= html_escape($item['nama']) ?>"
-                 aria-current="<?= $is_active ? 'page' : 'false' ?>">
+                href="<?= site_url($item['link']) ?>"
+                data-lumina-tip="<?= html_escape($item['nama']) ?>"
+                aria-current="<?= $is_active ? 'page' : 'false' ?>">
                 <i class="ni <?= $item['icon'] ?>" aria-hidden="true"></i>
                 <span class="lumina-sidebar-text"><?= html_escape($item['nama']) ?></span>
               </a>
