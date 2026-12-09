@@ -996,11 +996,15 @@
                 var btns = document.createElement('div');
                 btns.className = 'lumina-page-btns';
 
-                function makeBtn(label, page, disabled, active) {
+                function makeBtn(label, page, disabled, active, ariaLabel) {
                   var b = document.createElement('button');
                   b.type = 'button';
                   b.className = 'lumina-page-btn' + (active ? ' is-active' : '');
                   b.textContent = label;
+                  if (ariaLabel) {
+                    b.setAttribute('aria-label', ariaLabel);
+                    b.title = ariaLabel;
+                  }
                   b.disabled = !!disabled;
                   b.addEventListener('click', function() {
                     currentPage = page;
@@ -1009,14 +1013,16 @@
                   return b;
                 }
 
-                btns.appendChild(makeBtn('‹', currentPage - 1, currentPage <= 1, false));
+                btns.appendChild(makeBtn('«', 1, currentPage <= 1, false, 'Halaman pertama'));
+                btns.appendChild(makeBtn('‹', currentPage - 1, currentPage <= 1, false, 'Halaman sebelumnya'));
                 var startPage = Math.max(1, currentPage - 2);
                 var endPage = Math.min(totalPages, startPage + 4);
                 startPage = Math.max(1, endPage - 4);
                 for (var p = startPage; p <= endPage; p++) {
                   btns.appendChild(makeBtn(String(p), p, false, p === currentPage));
                 }
-                btns.appendChild(makeBtn('›', currentPage + 1, currentPage >= totalPages, false));
+                btns.appendChild(makeBtn('›', currentPage + 1, currentPage >= totalPages, false, 'Halaman berikutnya'));
+                btns.appendChild(makeBtn('»', totalPages, currentPage >= totalPages, false, 'Halaman terakhir'));
                 paginationBar.appendChild(btns);
               }
 
