@@ -883,11 +883,11 @@
                 periodSelect.setAttribute('aria-label', 'Filter rentang waktu');
                 [{
                     val: 'all',
-                    label: 'Semua Waktu'
+                    label: 'Semua Periode'
                   },
                   {
                     val: '24h',
-                    label: '24 Jam Terakhir'
+                    label: 'Hari ini'
                   },
                   {
                     val: '7d',
@@ -916,29 +916,21 @@
                 sortSelect.setAttribute('aria-label', 'Urutkan tabel');
                 var sortOpts = (dateColIdx !== -1) ?
                   [{
-                      val: 'default',
-                      label: 'Urutkan: Bawaan'
-                    },
-                    {
                       val: 'newest',
-                      label: 'Urutkan: Terbaru'
+                      label: 'Terbaru'
                     },
                     {
                       val: 'oldest',
-                      label: 'Urutkan: Terlama'
+                      label: 'Terlama'
                     }
                   ] :
                   [{
-                      val: 'default',
-                      label: 'Urutkan: Bawaan'
-                    },
-                    {
                       val: 'az',
-                      label: 'Urutkan: A - Z'
+                      label: 'A - Z'
                     },
                     {
                       val: 'za',
-                      label: 'Urutkan: Z - A'
+                      label: 'Z - A'
                     }
                   ];
                 sortOpts.forEach(function(item) {
@@ -1037,7 +1029,6 @@
                 var mode = sortSelect.value;
                 filterableRows.sort(function(a, b) {
                   var origDiff = (parseInt(a.dataset.luminaOrigIdx, 10) || 0) - (parseInt(b.dataset.luminaOrigIdx, 10) || 0);
-                  if (mode === 'default') return origDiff;
                   if (dateColIdx !== -1 && (mode === 'newest' || mode === 'oldest')) {
                     var da = a.cells[dateColIdx] ? parseIndoDate(a.cells[dateColIdx].textContent) : null;
                     var db = b.cells[dateColIdx] ? parseIndoDate(b.cells[dateColIdx].textContent) : null;
@@ -1156,6 +1147,7 @@
                   sortTableRows();
                   applyFilter(true);
                 });
+                sortTableRows();
               }
               if (limitSelect) {
                 limitSelect.addEventListener('change', function() {
