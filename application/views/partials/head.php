@@ -1143,6 +1143,149 @@
       .card {
         border: none !important;
       }
+
+      .lumina-month-card .collapse:not(.show) {
+        display: block !important;
+      }
+    }
+
+    .lumina-month-accordion {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .lumina-month-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background-color: #ffffff;
+      overflow: hidden;
+    }
+
+    .lumina-month-btn {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.75rem 1rem;
+      background-color: #f8fafc;
+      border: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      text-align: left;
+      cursor: pointer;
+      color: #0f172a;
+      transition: background-color 0.15s ease;
+    }
+
+    .lumina-month-btn:hover {
+      background-color: #eef2ff;
+    }
+
+    .lumina-month-btn:focus-visible {
+      outline: 2px solid #324cdd;
+      outline-offset: -2px;
+    }
+
+    .lumina-month-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .lumina-month-chevron {
+      color: #475569;
+      font-size: 0.8rem;
+      transition: transform 0.2s ease;
+    }
+
+    .lumina-month-btn[aria-expanded="true"] .lumina-month-chevron {
+      transform: rotate(90deg);
+      color: #324cdd;
+    }
+
+    .lumina-month-meta {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: #475569;
+    }
+
+    .lumina-month-pill {
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .lumina-month-body {
+      padding: 0.9rem 1rem 1rem;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lumina-month-btn,
+      .lumina-month-chevron,
+      .lumina-year-chip {
+        transition: none;
+      }
+    }
+
+    .lumina-year-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .lumina-year-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #475569;
+      margin-right: 0.2rem;
+    }
+
+    .lumina-year-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .lumina-year-chip:hover {
+      border-color: #324cdd;
+      color: #324cdd;
+      background-color: #eef2ff;
+      text-decoration: none;
+    }
+
+    .lumina-year-chip.is-active {
+      background-color: #324cdd;
+      border-color: #324cdd;
+      color: #ffffff;
+    }
+
+    .lumina-year-chip:focus-visible {
+      outline: 2px solid #324cdd;
+      outline-offset: 2px;
     }
   </style>
 </head>

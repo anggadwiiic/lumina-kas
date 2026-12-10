@@ -17,13 +17,21 @@ class Transaksi extends Auth_Controller
 		$this->authorize('input_transaksi', 'lihat');
 
 		$periode = $this->get_active_periode();
+		$default_year = ! empty($periode['tgl_lap']) ? date('Y', strtotime($periode['tgl_lap'])) : date('Y');
+		$year_filter = $this->resolve_year_filter('input_transaksi', 'tanggal', $default_year);
 
-		$rows = $this->db
+		$this->db
 			->select('t.id, t.id_transaksi, t.tanggal, jt.nama_jenis, t.no_bukti, t.keterangan, t.kas_bank, t.nominal_dicatat, p.nama_proyek, kb.nama AS nama_pihak, t.kode_jurnal, t.status')
 			->from('input_transaksi AS t')
 			->join('jenis_transaksi AS jt', 'jt.id = t.jenis_transaksi_id', 'left')
 			->join('daftar_proyek AS p', 'p.id = t.proyek_id', 'left')
-			->join('kode_bantu AS kb', 'kb.id = t.kode_bantu_id', 'left')
+			->join('kode_bantu AS kb', 'kb.id = t.kode_bantu_id', 'left');
+		if ($year_filter['selected'] !== 'all') {
+			$yr = $year_filter['selected'];
+			$this->db->where('t.tanggal >=', $yr . '-01-01');
+			$this->db->where('t.tanggal <=', $yr . '-12-31');
+		}
+		$rows = $this->db
 			->order_by('t.tanggal', 'DESC')
 			->order_by('t.id', 'DESC')
 			->get()
@@ -57,11 +65,25 @@ class Transaksi extends Auth_Controller
 		}
 		unset($r);
 
+		$month_groups = $this->group_rows_by_month($rows, 'tanggal');
+		foreach ($month_groups as &$mg) {
+			$total_nominal = 0.0;
+			foreach ($mg['rows'] as $mr) {
+				if (isset($mr['status']) && $mr['status'] === 'OK') {
+					$total_nominal += (float) $mr['nominal_dicatat'];
+				}
+			}
+			$mg['total_nominal'] = $total_nominal;
+		}
+		unset($mg);
+
 		$data = array(
-			'title'      => 'Input Transaksi',
-			'breadcrumb' => 'Input Transaksi',
-			'periode'    => $periode,
-			'rows'       => $rows,
+			'title'        => 'Input Transaksi',
+			'breadcrumb'   => 'Input Transaksi',
+			'periode'      => $periode,
+			'rows'         => $rows,
+			'year_filter'  => $year_filter,
+			'month_groups' => $month_groups,
 		);
 
 		$this->load->view('partials/head', $data);

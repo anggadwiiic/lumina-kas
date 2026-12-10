@@ -52,7 +52,7 @@ class Auth_Controller extends MY_Controller
 					'status'   => 'danger',
 					'message'  => 'Akun Anda telah dinonaktifkan. Hubungi Owner.',
 					'redirect' => site_url('Auth'),
-				), 401)->_display();
+				), 401)->_display(); 
 				exit;
 			}
 
@@ -127,5 +127,91 @@ class Auth_Controller extends MY_Controller
 		$this->load->view('partials/breadcrumb', $data);
 		$this->load->view('modul_list', $data);
 		$this->load->view('partials/footer', $data);
+	}
+
+	/**
+	 * Kelompokkan baris data berdasarkan bulan (YYYY-MM) dengan mempertahankan urutan asli.
+	 *
+	 * @param array  $rows
+	 * @param string $date_key
+	 * @return array
+	 */
+	protected function group_rows_by_month($rows, $date_key = 'tanggal')
+	{
+		$nama_bulan = array(
+			1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+			5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+			9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+		);
+
+		$groups = array();
+		foreach ($rows as $row) {
+			$raw = isset($row[$date_key]) ? (string) $row[$date_key] : '';
+			$ts = $raw !== '' ? strtotime($raw) : FALSE;
+			if ($ts === FALSE) {
+				$ym = 'tanpa-tanggal';
+				$label = 'Tanpa Tanggal';
+			} else {
+				$ym = date('Y-m', $ts);
+				$m = (int) date('n', $ts);
+				$label = (isset($nama_bulan[$m]) ? $nama_bulan[$m] : date('F', $ts)) . ' ' . date('Y', $ts);
+			}
+
+			if (! isset($groups[$ym])) {
+				$groups[$ym] = array(
+					'ym'    => $ym,
+					'label' => $label,
+					'rows'  => array(),
+				);
+			}
+			$groups[$ym]['rows'][] = $row;
+		}
+
+		return array_values($groups);
+	}
+
+	/**
+	 * Ambil daftar tahun tersedia dari tabel dan tentukan filter tahun aktif dari query GET ?tahun=.
+	 *
+	 * @param string      $table
+	 * @param string      $date_col
+	 * @param string|null $default_year
+	 * @return array
+	 */
+	protected function resolve_year_filter($table, $date_col = 'tanggal', $default_year = NULL)
+	{
+		$rows = $this->db
+			->select("DISTINCT YEAR({$date_col}) AS tahun", FALSE)
+			->from($table)
+			->where("{$date_col} IS NOT NULL", NULL, FALSE)
+			->order_by('tahun', 'ASC')
+			->get()
+			->result_array();
+
+		$years = array();
+		foreach ($rows as $r) {
+			$y = (string) (isset($r['tahun']) ? (int) $r['tahun'] : 0);
+			if ($y > 0) {
+				$years[] = $y;
+			}
+		}
+
+		$raw = trim((string) $this->input->get('tahun', TRUE));
+		if ($raw === 'all') {
+			$selected = 'all';
+		} elseif ($raw !== '' && in_array($raw, $years, TRUE)) {   
+			$selected = $raw;
+		} elseif ($default_year !== NULL && in_array((string) $default_year, $years, TRUE)) {
+			$selected = (string) $default_year;
+		} elseif (! empty($years)) {
+			$selected = end($years);
+		} else {
+			$selected = $default_year !== NULL ? (string) $default_year : date('Y');
+		}
+
+		return array(
+			'years'    => $years,
+			'selected' => $selected,
+		);
 	}
 }

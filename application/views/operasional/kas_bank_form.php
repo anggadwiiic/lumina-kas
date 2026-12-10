@@ -3,7 +3,7 @@
         <div class="card-header bg-white pb-2 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
           <div>
             <h2 class="h4 mb-1" style="color: #0f172a;"><?= html_escape($title) ?></h2>
-            <p class="text-xs mb-0" style="color: #475569;">Hubungkan rekening kas tunai atau bank operasional ke akun terkait pada Kode Akun.</p>
+            <p class="text-xs mb-0" style="color: #4/*  */75569;">Hubungkan rekening kas tunai atau bank operasional ke akun terkait pada Kode Akun.</p>
           </div>
           <a href="<?= site_url('KasBank') ?>" class="btn btn-sm btn-outline-secondary">
             <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Kembali ke Daftar
