@@ -13,8 +13,8 @@ $route['(?i:transaksi)/(tambah|simpan|batalkan|perlengkapan_info)'] = 'Transaksi
 $route['(?i:transaksi)'] = 'Transaksi';
 $route['(?i:jurnal)'] = 'Jurnal';
 
-$route['(?i:operasional)/(simpan_perlengkapan|perlengkapan_form|simpan_kas_bank|kas_bank_form)'] = 'Operasional/$1';
-$route['(?i:operasional)/(perlengkapan_form|kas_bank_form|hapus_kas_bank)/(:num)'] = 'Operasional/$1/$2';
+$route['(?i:operasional)/(simpan_perlengkapan|perlengkapan_form|simpan_kas_bank|kas_bank_form|simpan_aset_tetap)'] = 'Operasional/$1';
+$route['(?i:operasional)/(perlengkapan_form|kas_bank_form|hapus_kas_bank|aset_tetap_form)/(:num)'] = 'Operasional/$1/$2';
 $route['(?i:kasbank)'] = 'Operasional/kas_bank';
 $route['(?i:piutangutang)'] = 'Operasional/piutang_utang';
 $route['(?i:perlengkapan)'] = 'Operasional/perlengkapan';

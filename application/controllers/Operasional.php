@@ -3,10 +3,14 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Controller modul operasional: Kas & Bank, Piutang & Utang, Perlengkapan,
- * Daftar Aset Tetap, dan Jadwal Penyusutan.
+ * Kategori Aset, Daftar Aset Tetap, dan Jadwal Penyusutan.
  */
 class Operasional extends Auth_Controller
 {
+	/* =========================================================================
+	 * 1. KAS & BANK
+	 * ========================================================================= */
+
 	/**
 	 * Menampilkan daftar rekening kas tunai dan bank operasional beserta aksi pengelolaan.
 	 */
@@ -165,6 +169,10 @@ class Operasional extends Auth_Controller
 		redirect('KasBank');
 	}
 
+	/* =========================================================================
+	 * 2. PIUTANG & UTANG
+	 * ========================================================================= */
+
 	public function piutang_utang()
 	{
 		$this->authorize('piutang_utang', 'lihat');
@@ -225,6 +233,10 @@ class Operasional extends Auth_Controller
 			$extra
 		);
 	}
+
+	/* =========================================================================
+	 * 3. PERLENGKAPAN
+	 * ========================================================================= */
 
 	public function perlengkapan()
 	{
@@ -367,6 +379,46 @@ class Operasional extends Auth_Controller
 	}
 
 	/**
+	 * Hapus item perlengkapan secara permanen hanya jika belum pernah dipakai pada transaksi
+	 * dan tidak memiliki qty/nilai stok awal.
+	 *
+	 * @param int $id ID item perlengkapan target.
+	 */
+	public function hapus_perlengkapan($id)
+	{
+		$this->authorize('perlengkapan', 'hapus');
+
+		if (strtoupper($this->input->method()) !== 'POST') {
+			redirect('Perlengkapan');
+		}
+
+		$item_id = (int) $id;
+		$item = $item_id > 0 ? $this->db->get_where('perlengkapan', array('id' => $item_id))->row() : NULL;
+		if (! $item) {
+			$this->session->set_flashdata('lumina_err', 'Item perlengkapan tidak ditemukan.');
+			redirect('Perlengkapan');
+		}
+
+		if ($this->db->where('perlengkapan_id', $item_id)->count_all_results('input_transaksi') > 0) {
+			$this->session->set_flashdata('lumina_err', 'Item "' . $item->nama_perlengkapan . '" tidak dapat dihapus karena sudah dipakai pada transaksi. Nonaktifkan saja.');
+			redirect('Perlengkapan');
+		}
+
+		if ((float) $item->qty_awal > 0 || (float) $item->nilai_awal > 0) {
+			$this->session->set_flashdata('lumina_err', 'Item "' . $item->nama_perlengkapan . '" masih memiliki stok awal. Nolkan qty dan nilai awal terlebih dahulu atau nonaktifkan item.');
+			redirect('Perlengkapan');
+		}
+
+		$this->db->where('id', $item_id)->delete('perlengkapan');
+		$this->session->set_flashdata('lumina_ok', 'Item perlengkapan "' . $item->nama_perlengkapan . '" berhasil dihapus.');
+		redirect('Perlengkapan');
+	}
+
+	/* =========================================================================
+	 * 4. KATEGORI ASET TETAP
+	 * ========================================================================= */
+
+	/**
 	 * Menampilkan daftar master kategori aset tetap beserta pemetaan akun default-nya.
 	 */
 	public function kategori_aset()
@@ -413,7 +465,6 @@ class Operasional extends Auth_Controller
 			}
 		}
 
-		// Daftar akun Aset Tetap (Neraca - Debet)
 		$akun_aset = $this->db
 			->from('kode_akun')
 			->where('aktif', 1)
@@ -423,7 +474,6 @@ class Operasional extends Auth_Controller
 			->get()
 			->result_array();
 
-		// Daftar akun Akumulasi Penyusutan (Neraca - Kredit)
 		$akun_akumulasi = $this->db
 			->from('kode_akun')
 			->where('aktif', 1)
@@ -433,7 +483,6 @@ class Operasional extends Auth_Controller
 			->get()
 			->result_array();
 
-		// Daftar akun Beban Penyusutan (Laba Rugi - Debet)
 		$akun_beban = $this->db
 			->from('kode_akun')
 			->where('aktif', 1)
@@ -495,11 +544,14 @@ class Operasional extends Auth_Controller
 			redirect($form_url);
 		}
 
+		// Default 0 agar pembelian aset mengikuti input transaksi / pengaturan.umur_manfaat_default
 		$data = array(
 			'nama_kategori'       => $nama_kategori,
 			'akun_aset_id'        => $akun_aset_id,
 			'akun_akumulasi_id'   => $akun_akumulasi_id,
 			'akun_beban_susut_id' => $akun_beban_susut_id,
+			'umur_tahun'          => 0,
+			'residu_persen'       => 0.00,
 			'aktif'               => $aktif,
 		);
 
@@ -507,9 +559,6 @@ class Operasional extends Auth_Controller
 			$this->db->where('id', $id)->update('kategori_aset', $data);
 			$this->session->set_flashdata('lumina_ok', 'Kategori aset "' . $nama_kategori . '" berhasil diperbarui.');
 		} else {
-			// Default agar mengikuti pengaturan.umur_manfaat_default & residu 0% saat pembelian aset
-			$data['umur_tahun']    = 0;
-			$data['residu_persen'] = 0.00;
 			$this->db->insert('kategori_aset', $data);
 			$this->session->set_flashdata('lumina_ok', 'Kategori aset baru "' . $nama_kategori . '" berhasil ditambahkan.');
 		}
@@ -553,16 +602,20 @@ class Operasional extends Auth_Controller
 		redirect('KategoriAset');
 	}
 
+	/* =========================================================================
+	 * 5. DAFTAR ASET TETAP & PENYUSUTAN
+	 * ========================================================================= */
+
 	/**
-	 * Menampilkan daftar inventaris aset tetap beserta kode akun aset terkait
-	 * dan rincian penyusutan per bulan.
+	 * Menampilkan daftar inventaris aset tetap beserta kode akun aset terkait,
+	 * nilai residu, penyusutan per bulan, dan tombol aksi edit.
 	 */
 	public function aset_tetap()
 	{
 		$this->authorize('daftar_aset_tetap', 'lihat');
 
 		$rows = $this->db
-			->select('a.kode_aset, a.nama_aset, k.nama_kategori, CONCAT(ka.kode_akun, " - ", ka.nama_akun) AS akun_aset, a.tgl_perolehan, a.harga_perolehan, a.umur_tahun, a.susut_per_bulan, a.status_aset')
+			->select('a.id, a.kode_aset, a.nama_aset, a.sumber, k.nama_kategori, CONCAT(ka.kode_akun, " - ", ka.nama_akun) AS akun_aset, a.tgl_perolehan, a.harga_perolehan, a.nilai_residu, a.umur_tahun, a.susut_per_bulan, a.status_aset')
 			->from('daftar_aset_tetap AS a')
 			->join('kategori_aset AS k', 'k.id = a.kategori_aset_id', 'left')
 			->join('kode_akun AS ka', 'ka.id = a.akun_aset_id', 'left')
@@ -571,30 +624,85 @@ class Operasional extends Auth_Controller
 			->get()
 			->result_array();
 
-		$columns = array(
-			array('key' => 'kode_aset', 'label' => 'Kode Aset'),
-			array('key' => 'nama_aset', 'label' => 'Nama Aset'),
-			array('key' => 'nama_kategori', 'label' => 'Kategori'),
-			array('key' => 'akun_aset', 'label' => 'Akun Aset'),
-			array('key' => 'tgl_perolehan', 'label' => 'Tgl Perolehan', 'type' => 'date'),
-			array('key' => 'harga_perolehan', 'label' => 'Harga Perolehan', 'type' => 'currency', 'align' => 'right'),
-			array('key' => 'umur_tahun', 'label' => 'Umur (Thn)', 'type' => 'number', 'align' => 'right'),
-			array('key' => 'susut_per_bulan', 'label' => 'Susut/Bln', 'type' => 'currency', 'align' => 'right'),
-			array('key' => 'status_aset', 'label' => 'Status', 'type' => 'badge'),
+		$this->_render_view('operasional/aset_tetap', array(
+			'title'   => 'Daftar Aset Tetap',
+			'rows'    => $rows,
+			'periode' => $this->get_active_periode(),
+		));
+	}
+
+	/**
+	 * Formulir untuk mengubah nama aset, kategori aset, tanggal perolehan, dan harga perolehan.
+	 *
+	 * @param int $id ID aset tetap target.
+	 */
+	public function aset_tetap_form($id = 0)
+	{
+		$id = (int) $id;
+		$this->authorize('daftar_aset_tetap', 'ubah');
+
+		$item = $id > 0 ? $this->db->get_where('daftar_aset_tetap', array('id' => $id))->row() : NULL;
+		if (! $item) {
+			$this->session->set_flashdata('lumina_err', 'Data aset tetap tidak ditemukan.');
+			redirect('AsetTetap');
+		}
+
+		if ($item->status_aset === 'Dilepas') {
+			$this->session->set_flashdata('lumina_err', 'Aset yang sudah dilepas tidak dapat diubah.');
+			redirect('AsetTetap');
+		}
+
+		$kategori_list = $this->db
+			->from('kategori_aset')
+			->group_start()
+			->where('aktif', 1)
+			->or_where('id', (int) $item->kategori_aset_id)
+			->group_end()
+			->order_by('nama_kategori', 'ASC')
+			->get()
+			->result_array();
+
+		$this->_render_view('operasional/aset_tetap_form', array(
+			'title'         => 'Ubah Aset Tetap: ' . $item->kode_aset,
+			'item'          => $item,
+			'kategori_list' => $kategori_list,
+		));
+	}
+
+	/**
+	 * Menyimpan perubahan data aset tetap.
+	 */
+	public function simpan_aset_tetap()
+	{
+		$id = (int) $this->input->post('id');
+		$this->authorize('daftar_aset_tetap', 'ubah');
+
+		if (strtoupper($this->input->method()) !== 'POST' || $id <= 0) {
+			redirect('AsetTetap');
+		}
+
+		$this->load->model('Lumina_aset_model');
+		$periode = $this->get_active_periode();
+
+		$res = $this->Lumina_aset_model->update_aset(
+			$id,
+			$this->input->post(NULL, TRUE),
+			$periode['tgl_lap'],
+			$this->session->userdata('user_id')
 		);
 
-		$this->render_module(
-			'Daftar Aset Tetap',
-			'Inventaris aset tetap usaha beserta nilai perolehan dan penyusutan per bulan.',
-			$columns,
-			$rows,
-			array('modul_kode' => 'daftar_aset_tetap')
-		);
+		if ($res['ok']) {
+			$this->session->set_flashdata('lumina_ok', $res['message']);
+			redirect('AsetTetap');
+		} else {
+			$this->session->set_flashdata('lumina_err', $res['message']);
+			redirect('Operasional/aset_tetap_form/' . $id);
+		}
 	}
 
 	/**
 	 * Menyelaraskan dan menampilkan jadwal penyusutan bulanan aset tetap
-	 * beserta kode akun beban dan akumulasi terkait di Kode Akun.
+	 * beserta informasi umur manfaat, progres bulan penyusutan, dan kode akun terkait.
 	 */
 	public function penyusutan()
 	{
@@ -605,20 +713,42 @@ class Operasional extends Auth_Controller
 		$newly_posted = $this->Lumina_aset_model->sync_penyusutan($periode['tgl_lap'], $this->session->userdata('user_id'));
 
 		$rows = $this->db
-			->select('p.tgl_akhir_bulan, a.kode_aset, a.nama_aset, CONCAT(kb.kode_akun, " / ", kak.kode_akun) AS akun_terkait, p.nilai_penyusutan, p.akumulasi_total, p.nilai_buku, p.status_posting')
+			->select('p.aset_tetap_id, p.tgl_akhir_bulan, a.kode_aset, a.nama_aset, a.umur_tahun, CONCAT(kb.kode_akun, " / ", kak.kode_akun) AS akun_terkait, p.nilai_penyusutan, p.akumulasi_total, p.nilai_buku, p.status_posting')
 			->from('penyusutan AS p')
 			->join('daftar_aset_tetap AS a', 'a.id = p.aset_tetap_id', 'left')
 			->join('kode_akun AS kb', 'kb.id = a.akun_beban_id', 'left')
 			->join('kode_akun AS kak', 'kak.id = a.akun_akumulasi_id', 'left')
-			->order_by('p.tgl_akhir_bulan', 'DESC')
+			->order_by('p.tgl_akhir_bulan', 'ASC')
 			->order_by('a.kode_aset', 'ASC')
 			->get()
 			->result_array();
+
+		$bulan_ke = array();
+		foreach ($rows as &$r) {
+			$aid = (int) $r['aset_tetap_id'];
+			if (! isset($bulan_ke[$aid])) {
+				$bulan_ke[$aid] = 0;
+			}
+			$bulan_ke[$aid]++;
+			$total_bln = max(1, (int) $r['umur_tahun'] * 12);
+			$r['umur_info'] = (int) $r['umur_tahun'] . ' thn';
+			$r['progres_susut'] = $bulan_ke[$aid] . ' / ' . $total_bln . ' bln';
+		}
+		unset($r);
+
+		usort($rows, function ($a, $b) {
+			if ($a['tgl_akhir_bulan'] !== $b['tgl_akhir_bulan']) {
+				return strcmp($b['tgl_akhir_bulan'], $a['tgl_akhir_bulan']);
+			}
+			return strcmp($a['kode_aset'], $b['kode_aset']);
+		});
 
 		$columns = array(
 			array('key' => 'tgl_akhir_bulan', 'label' => 'Akhir Bulan', 'type' => 'date'),
 			array('key' => 'kode_aset', 'label' => 'Kode Aset'),
 			array('key' => 'nama_aset', 'label' => 'Nama Aset'),
+			array('key' => 'umur_info', 'label' => 'Umur'),
+			array('key' => 'progres_susut', 'label' => 'Bulan Ke-'),
 			array('key' => 'akun_terkait', 'label' => 'Akun (Beban / Akum.)'),
 			array('key' => 'nilai_penyusutan', 'label' => 'Penyusutan', 'type' => 'currency', 'align' => 'right'),
 			array('key' => 'akumulasi_total', 'label' => 'Akumulasi', 'type' => 'currency', 'align' => 'right'),
@@ -626,7 +756,7 @@ class Operasional extends Auth_Controller
 			array('key' => 'status_posting', 'label' => 'Posting', 'type' => 'badge'),
 		);
 
-		$notice = 'Penyusutan dihitung otomatis per akhir bulan sampai akhir periode aktif atau tanggal transaksi terakhir.';
+		$notice = 'Penyusutan di-generate otomatis per akhir bulan sampai batas periode aktif (' . date('d/m/Y', strtotime($periode['tgl_lap'])) . ') atau tanggal transaksi terakhir; sisa bulan sesuai umur manfaat akan muncul otomatis saat periode berikutnya aktif.';
 		if ($newly_posted > 0) {
 			$notice .= ' Baru saja memposting ' . $newly_posted . ' baris penyusutan baru ke Jurnal Umum.';
 		}
@@ -652,41 +782,5 @@ class Operasional extends Auth_Controller
 		$this->load->view('partials/breadcrumb', $data);
 		$this->load->view($view, $data);
 		$this->load->view('partials/footer', $data);
-	}
-
-	/**
-	 * Hapus item perlengkapan secara permanen hanya jika belum pernah dipakai pada transaksi
-	 * dan tidak memiliki qty/nilai stok awal.
-	 *
-	 * @param int $id ID item perlengkapan target.
-	 */
-	public function hapus_perlengkapan($id)
-	{
-		$this->authorize('perlengkapan', 'hapus');
-
-		if (strtoupper($this->input->method()) !== 'POST') {
-			redirect('Perlengkapan');
-		}
-
-		$item_id = (int) $id;
-		$item = $item_id > 0 ? $this->db->get_where('perlengkapan', array('id' => $item_id))->row() : NULL;
-		if (! $item) {
-			$this->session->set_flashdata('lumina_err', 'Item perlengkapan tidak ditemukan.');
-			redirect('Perlengkapan');
-		}
-
-		if ($this->db->where('perlengkapan_id', $item_id)->count_all_results('input_transaksi') > 0) {
-			$this->session->set_flashdata('lumina_err', 'Item "' . $item->nama_perlengkapan . '" tidak dapat dihapus karena sudah dipakai pada transaksi. Nonaktifkan saja.');
-			redirect('Perlengkapan');
-		}
-
-		if ((float) $item->qty_awal > 0 || (float) $item->nilai_awal > 0) {
-			$this->session->set_flashdata('lumina_err', 'Item "' . $item->nama_perlengkapan . '" masih memiliki stok awal. Nolkan qty dan nilai awal terlebih dahulu atau nonaktifkan item.');
-			redirect('Perlengkapan');
-		}
-
-		$this->db->where('id', $item_id)->delete('perlengkapan');
-		$this->session->set_flashdata('lumina_ok', 'Item perlengkapan "' . $item->nama_perlengkapan . '" berhasil dihapus.');
-		redirect('Perlengkapan');
 	}
 }

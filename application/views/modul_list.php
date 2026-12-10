@@ -9,12 +9,12 @@
                   <p class="text-sm mb-0" style="color: #475569;"><?= html_escape($subtitle) ?></p>
                 </div>
                 <div class="col-md-5 text-md-right mt-2 mt-md-0 d-flex flex-wrap align-items-center justify-content-md-end" style="gap: 0.5rem;">
-                  <?php if ( ! empty($periode)): ?>
+                  <?php if (! empty($periode)): ?>
                     <span class="badge badge-primary px-3 py-2">
                       Periode: <?= date('d/m/Y', strtotime($periode['tgl_mulai'])) ?> &ndash; <?= date('d/m/Y', strtotime($periode['tgl_lap'])) ?>
                     </span>
                   <?php endif; ?>
-                  <?php if ( ! empty($modul_kode) && rbac_can($modul_kode, 'print')): ?>
+                  <?php if (! empty($modul_kode) && rbac_can($modul_kode, 'print')): ?>
                     <button type="button" class="btn btn-sm btn-outline-primary no-print" onclick="window.print()">
                       <i class="ni ni-single-copy-04 mr-1" aria-hidden="true"></i>Cetak
                     </button>
@@ -23,7 +23,7 @@
               </div>
             </div>
             <div class="card-body pt-2">
-              <?php if ( ! empty($notice)): ?>
+              <?php if (! empty($notice)): ?>
                 <div class="alert alert-info mb-3" role="alert">
                   <?= html_escape($notice) ?>
                 </div>
@@ -50,10 +50,10 @@
                         <tr>
                           <?php foreach ($columns as $col): ?>
                             <?php
-                              $key = $col['key'];
-                              $val = isset($row[$key]) ? $row[$key] : '-';
-                              $type = isset($col['type']) ? $col['type'] : 'text';
-                              $align_class = (isset($col['align']) && $col['align'] === 'right') ? 'text-right' : '';
+                            $key = $col['key'];
+                            $val = isset($row[$key]) ? $row[$key] : '-';
+                            $type = isset($col['type']) ? $col['type'] : 'text';
+                            $align_class = (isset($col['align']) && $col['align'] === 'right') ? 'text-right' : '';
                             ?>
                             <td class="<?= $align_class ?>">
                               <?php if ($type === 'currency'): ?>
@@ -64,17 +64,17 @@
                                 <?= ($val && $val !== '-') ? date('d/m/Y', strtotime($val)) : '-' ?>
                               <?php elseif ($type === 'badge'): ?>
                                 <?php
-                                  $ok_values = array('OK', 'Aktif', 'LUNAS', 'Diposting', 'SEIMBANG', 'Selesai');
-                                  $warn_values = array('SEBAGIAN', 'Belum', 'ADJ', 'Jatuh Tempo Hari Ini');
-                                  $val_str = (string) $val;
-                                  $badge_cls = 'badge-secondary';
-                                  if (in_array($val_str, $ok_values, TRUE)) {
-                                    $badge_cls = 'badge-success';
-                                  } elseif (in_array($val_str, $warn_values, TRUE) || strpos($val_str, 'H-') === 0) {
-                                    $badge_cls = 'badge-warning';
-                                  } elseif (in_array($val_str, array('DIBATALKAN', 'BELUM LUNAS', 'Tidak Digunakan', 'Nonaktif', 'COR'), TRUE) || strpos($val_str, 'Lewat ') === 0) {
-                                    $badge_cls = 'badge-danger';
-                                  }
+                                $ok_values = array('OK', 'Aktif', 'LUNAS', 'Diposting', 'SEIMBANG', 'Selesai');
+                                $warn_values = array('SEBAGIAN', 'Belum', 'ADJ', 'Jatuh Tempo Hari Ini');
+                                $val_str = (string) $val;
+                                $badge_cls = 'badge-secondary';
+                                if (in_array($val_str, $ok_values, TRUE)) {
+                                  $badge_cls = 'badge-success';
+                                } elseif (in_array($val_str, $warn_values, TRUE) || strpos($val_str, 'H-') === 0) {
+                                  $badge_cls = 'badge-warning';
+                                } elseif (in_array($val_str, array('DIBATALKAN', 'BELUM LUNAS', 'Tidak Digunakan', 'Nonaktif', 'COR'), TRUE) || strpos($val_str, 'Lewat ') === 0) {
+                                  $badge_cls = 'badge-danger';
+                                }
                                 ?>
                                 <span class="badge <?= $badge_cls ?>"><?= html_escape((string) $val) ?></span>
                               <?php else: ?>
