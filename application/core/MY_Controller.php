@@ -52,7 +52,7 @@ class Auth_Controller extends MY_Controller
 					'status'   => 'danger',
 					'message'  => 'Akun Anda telah dinonaktifkan. Hubungi Owner.',
 					'redirect' => site_url('Auth'),
-				), 401)->_display();
+				), 401)->_display(); 
 				exit;
 			}
 
@@ -199,7 +199,7 @@ class Auth_Controller extends MY_Controller
 		$raw = trim((string) $this->input->get('tahun', TRUE));
 		if ($raw === 'all') {
 			$selected = 'all';
-		} elseif ($raw !== '' && in_array($raw, $years, TRUE)) {
+		} elseif ($raw !== '' && in_array($raw, $years, TRUE)) {   
 			$selected = $raw;
 		} elseif ($default_year !== NULL && in_array((string) $default_year, $years, TRUE)) {
 			$selected = (string) $default_year;
