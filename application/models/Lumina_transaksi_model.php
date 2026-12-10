@@ -671,7 +671,7 @@ class Lumina_transaksi_model extends CI_Model
 					$p['tanggal'],
 					$p['nominal_dicatat'],
 					$p['umur_tahun'],
-					$p['nilai_residu'],
+					$p['nilai_residu']
 				);
 			} elseif ($rule['token_debet'] === '@DISP') {
 				$this->Lumina_aset_model->mark_disposed(

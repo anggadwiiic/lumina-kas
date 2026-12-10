@@ -279,14 +279,26 @@ class Lumina_aset_model extends CI_Model
 
 		foreach ($aset_list as $aset) {
 			$aset_id = (int) $aset['id'];
+			$umur_tahun = max(1, (int) $aset['umur_tahun']);
+			$bulan_total = $umur_tahun * 12;
 			$eom_mulai = date('Y-m-t', strtotime($aset['mulai_disusutkan']));
+			$eom_selesai = date('Y-m-t', strtotime(date('Y-m-01', strtotime($eom_mulai)) . ' +' . ($bulan_total - 1) . ' months'));
 			$batas_susut = max(0.0, (float) $aset['harga_perolehan'] - (float) $aset['nilai_residu']);
-			$akum_berjalan = (float) $aset['akum_awal'];
 			$susut_bln = (float) $aset['susut_per_bulan'];
 			$tgl_berhenti = ! empty($aset['tgl_berhenti']) ? $aset['tgl_berhenti'] : NULL;
 
+			// Hitung akumulasi awal + baris penyusutan yang mungkin sudah ada sebelum jadwal_awal
+			$prior_row = $this->db
+				->select('COALESCE(SUM(nilai_penyusutan), 0) AS total_prior')
+				->from('penyusutan')
+				->where('aset_tetap_id', $aset_id)
+				->where('tgl_akhir_bulan <', $jadwal_awal)
+				->get()
+				->row();
+			$akum_berjalan = (float) $aset['akum_awal'] + ($prior_row ? (float) $prior_row->total_prior : 0.0);
+
 			foreach ($months as $eom) {
-				if ($eom < $eom_mulai) {
+				if ($eom < $eom_mulai || $eom > $eom_selesai) {
 					continue;
 				}
 				if ($tgl_berhenti !== NULL && $eom >= $tgl_berhenti) {
@@ -305,14 +317,18 @@ class Lumina_aset_model extends CI_Model
 					continue;
 				}
 
-				$sisa_disusutkan = max(0.0, $batas_susut - $akum_berjalan);
-				$nilai_susut = min($susut_bln, $sisa_disusutkan);
-				if ($nilai_susut <= 0.0) {
+				$sisa_disusutkan = max(0.0, round($batas_susut - $akum_berjalan, 2));
+				if ($sisa_disusutkan <= 0.0) {
 					continue;
 				}
 
-				$akum_berjalan += $nilai_susut;
-				$nilai_buku = max(0.0, (float) $aset['harga_perolehan'] - $akum_berjalan);
+				// Pada bulan terakhir masa manfaat, tutup seluruh sisa dasar susut (koreksi pembulatan)
+				$nilai_susut = ($eom === $eom_selesai)
+					? $sisa_disusutkan
+					: min($susut_bln, $sisa_disusutkan);
+
+				$akum_berjalan = round($akum_berjalan + $nilai_susut, 2);
+				$nilai_buku = max(0.0, round((float) $aset['harga_perolehan'] - $akum_berjalan, 2));
 				$ym = date('Ym', strtotime($eom));
 				$label_bln = date('m/Y', strtotime($eom));
 				$no_jurnal = 'DEP-' . $aset['kode_aset'] . '-' . $ym;
@@ -451,7 +467,9 @@ class Lumina_aset_model extends CI_Model
 					return;
 				}
 
-				$umur_default  = $pengaturan ? (int) $pengaturan->umur_manfaat_default : 4;
+				$umur_default = ($pengaturan && (int) $pengaturan->umur_manfaat_default > 0)
+					? (int) $pengaturan->umur_manfaat_default
+					: 4;
 				$umur_tahun    = ((int) $kategori->umur_tahun > 0) ? (int) $kategori->umur_tahun : $umur_default;
 				$nilai_residu  = (float) round($target_nilai * ((float) $kategori->residu_persen / 100.0), 0);
 				$susut_bulanan = $this->calculate_monthly_depreciation($target_nilai, $nilai_residu, $umur_tahun);
@@ -672,6 +690,179 @@ class Lumina_aset_model extends CI_Model
 				'debet'          => $debet,
 				'kredit'         => $kredit,
 			));
+		}
+	}
+
+	/**
+	 * Memperbarui nama aset, kategori aset, tanggal perolehan, dan harga perolehan,
+	 * serta menyelaraskan jurnal pembelian/saldo awal dan jadwal penyusutan terkait.
+	 *
+	 * @param int         $id
+	 * @param array       $input
+	 * @param string|null $tgl_lap
+	 * @param int|null    $user_id
+	 * @return array ['ok' => bool, 'message' => string]
+	 */
+	public function update_aset($id, $input, $tgl_lap = NULL, $user_id = NULL)
+	{
+		$id = (int) $id;
+		$aset = $this->db->get_where('daftar_aset_tetap', array('id' => $id))->row();
+
+		if (! $aset) {
+			return array('ok' => FALSE, 'message' => 'Data aset tetap tidak ditemukan.');
+		}
+
+		if ($aset->status_aset === 'Dilepas') {
+			return array('ok' => FALSE, 'message' => 'Aset yang sudah dilepas tidak dapat diubah.');
+		}
+
+		$nama_aset = trim((string) (isset($input['nama_aset']) ? $input['nama_aset'] : ''));
+		if ($nama_aset === '') {
+			return array('ok' => FALSE, 'message' => 'Nama aset wajib diisi.');
+		}
+
+		$kategori_aset_id = isset($input['kategori_aset_id']) ? (int) $input['kategori_aset_id'] : 0;
+		$kategori = $this->db->get_where('kategori_aset', array('id' => $kategori_aset_id))->row();
+		if (! $kategori) {
+			return array('ok' => FALSE, 'message' => 'Kategori aset tidak valid.');
+		}
+
+		$tgl_perolehan = trim((string) (isset($input['tgl_perolehan']) ? $input['tgl_perolehan'] : ''));
+		if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tgl_perolehan) || strtotime($tgl_perolehan) === FALSE) {
+			return array('ok' => FALSE, 'message' => 'Tanggal perolehan tidak valid.');
+		}
+
+		$harga_raw = isset($input['harga_perolehan']) ? trim((string) $input['harga_perolehan']) : '0';
+		$harga_clean = preg_replace('/[^0-9,.-]/', '', $harga_raw);
+		if (strpos($harga_clean, ',') !== FALSE) {
+			$harga_clean = str_replace(',', '.', str_replace('.', '', $harga_clean));
+		} elseif (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $harga_clean)) {
+			$harga_clean = str_replace('.', '', $harga_clean);
+		}
+		$harga_perolehan = round((float) $harga_clean, 2);
+
+		if ($harga_perolehan <= 0.0) {
+			return array('ok' => FALSE, 'message' => 'Harga perolehan harus lebih dari 0.');
+		}
+
+		$pengaturan = $this->db->get_where('pengaturan', array('id' => 1))->row();
+		if ($aset->sumber === 'Transaksi') {
+			$batas_kap = $pengaturan ? (float) $pengaturan->batas_kapitalisasi : 500000.0;
+			if ($harga_perolehan < $batas_kap) {
+				return array(
+					'ok'      => FALSE,
+					'message' => 'Harga perolehan di bawah batas kapitalisasi aset (Rp ' . number_format($batas_kap, 0, ',', '.') . ').',
+				);
+			}
+		}
+
+		$nilai_residu = (float) $aset->nilai_residu;
+		if ($harga_perolehan <= $nilai_residu) {
+			return array(
+				'ok'      => FALSE,
+				'message' => 'Harga perolehan harus lebih besar daripada nilai residu aset (Rp ' . number_format($nilai_residu, 0, ',', '.') . ').',
+			);
+		}
+
+		$old_akun_aset_id = (int) $aset->akun_aset_id;
+		$old_akun_akum_id = (int) $aset->akun_akumulasi_id;
+		$mulai_disusutkan = date('Y-m-01', strtotime($tgl_perolehan));
+		$susut_per_bulan  = $this->calculate_monthly_depreciation($harga_perolehan, $nilai_residu, (int) $aset->umur_tahun);
+
+		$this->db->trans_begin();
+
+		try {
+			$this->db->where('id', $id)->update('daftar_aset_tetap', array(
+				'nama_aset'         => $nama_aset,
+				'kategori_aset_id'  => $kategori_aset_id,
+				'tgl_perolehan'     => $tgl_perolehan,
+				'mulai_disusutkan'  => $mulai_disusutkan,
+				'harga_perolehan'   => $harga_perolehan,
+				'susut_per_bulan'   => $susut_per_bulan,
+				'akun_aset_id'      => (int) $kategori->akun_aset_id,
+				'akun_akumulasi_id' => (int) $kategori->akun_akumulasi_id,
+				'akun_beban_id'     => (int) $kategori->akun_beban_susut_id,
+			));
+
+			// 1. Selaraskan transaksi pembelian & jurnal umum asal jika sumber = Transaksi
+			if ($aset->sumber === 'Transaksi' && ! empty($aset->transaksi_beli_id)) {
+				$trx_id = (int) $aset->transaksi_beli_id;
+				$trx = $this->db->get_where('input_transaksi', array('id' => $trx_id))->row();
+
+				if ($trx && $trx->status === 'OK') {
+					$this->db->where('id', $trx_id)->update('input_transaksi', array(
+						'tanggal'          => $tgl_perolehan,
+						'kategori_aset_id' => $kategori_aset_id,
+						'nominal'          => $harga_perolehan,
+						'nominal_dicatat'  => $harga_perolehan,
+						'keterangan'       => $nama_aset,
+					));
+
+					$jurnal = $this->db->get_where('jurnal_umum', array('transaksi_id' => $trx_id))->row();
+					if ($jurnal) {
+						$this->db->where('id', (int) $jurnal->id)->update('jurnal_umum', array(
+							'tanggal'    => $tgl_perolehan,
+							'keterangan' => $nama_aset,
+						));
+
+						$this->db
+							->where('jurnal_umum_id', (int) $jurnal->id)
+							->where('debet >', 0)
+							->update('detail_jurnal_umum', array(
+								'akun_id' => (int) $kategori->akun_aset_id,
+								'debet'   => $harga_perolehan,
+							));
+
+						$this->db
+							->where('jurnal_umum_id', (int) $jurnal->id)
+							->where('kredit >', 0)
+							->update('detail_jurnal_umum', array(
+								'kredit' => $harga_perolehan,
+							));
+					}
+				}
+			} elseif ($aset->sumber === 'Saldo Awal') {
+				// 2. Selaraskan saldo_awal_akun jika sumber = Saldo Awal
+				$this->sync_saldo_awal_from_aset($old_akun_aset_id, $old_akun_akum_id);
+				if ((int) $kategori->akun_aset_id !== $old_akun_aset_id || (int) $kategori->akun_akumulasi_id !== $old_akun_akum_id) {
+					$this->sync_saldo_awal_from_aset((int) $kategori->akun_aset_id, (int) $kategori->akun_akumulasi_id);
+				}
+			}
+
+			// 3. Hapus jadwal penyusutan & jurnal DEP lama milik aset ini lalu hitung ulang
+			$dep_rows = $this->db
+				->select('jurnal_umum_id')
+				->get_where('penyusutan', array('aset_tetap_id' => $id))
+				->result_array();
+
+			$jurnal_ids = array();
+			foreach ($dep_rows as $dr) {
+				if (! empty($dr['jurnal_umum_id'])) {
+					$jurnal_ids[] = (int) $dr['jurnal_umum_id'];
+				}
+			}
+
+			$this->db->where('aset_tetap_id', $id)->delete('penyusutan');
+			if (! empty($jurnal_ids)) {
+				$this->db->where_in('jurnal_umum_id', $jurnal_ids)->delete('detail_jurnal_umum');
+				$this->db->where_in('id', $jurnal_ids)->delete('jurnal_umum');
+			}
+
+			$target_tgl = $tgl_lap ? $tgl_lap : date('Y-m-d');
+			if ($pengaturan && ! empty($pengaturan->penyusutan_diposting_sampai) && $pengaturan->penyusutan_diposting_sampai > $target_tgl) {
+				$target_tgl = $pengaturan->penyusutan_diposting_sampai;
+			}
+			$this->sync_penyusutan($target_tgl, $user_id);
+
+			if ($this->db->trans_status() === FALSE) {
+				throw new RuntimeException('Gagal memperbarui data aset tetap.');
+			}
+
+			$this->db->trans_commit();
+			return array('ok' => TRUE, 'message' => 'Data aset ' . $aset->kode_aset . ' berhasil diperbarui.');
+		} catch (Throwable $e) {
+			$this->db->trans_rollback();
+			return array('ok' => FALSE, 'message' => $e->getMessage());
 		}
 	}
 }

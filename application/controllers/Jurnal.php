@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 class Jurnal extends Auth_Controller
 {
@@ -16,19 +16,47 @@ class Jurnal extends Auth_Controller
 		$year_filter = $this->resolve_year_filter('v_jurnal_umum', 'tanggal', $default_year);
 
 		$this->db
-			->select('no_jurnal, tanggal, jenis_jurnal, sumber, kode_akun, nama_akun, nama_pihak, debet, kredit, keterangan')
-			->from('v_jurnal_umum');
+			->select("
+				v.no_jurnal,
+				v.tanggal,
+				v.jenis_jurnal,
+				v.sumber,
+				v.kode_akun,
+				v.nama_akun,
+				v.nama_pihak,
+				v.debet,
+				v.kredit,
+				v.keterangan,
+				v.jurnal_umum_id,
+				v.baris_ke,
+				COALESCE(NULLIF(it.keterangan, ''), a.nama_aset) AS nama_aset_trx
+			", FALSE)
+			->from('v_jurnal_umum AS v')
+			->join('penyusutan AS p', "p.jurnal_umum_id = v.jurnal_umum_id AND v.sumber = 'DEP'", 'left')
+			->join('daftar_aset_tetap AS a', 'a.id = p.aset_tetap_id', 'left')
+			->join('input_transaksi AS it', 'it.id = a.transaksi_beli_id', 'left');
 		if ($year_filter['selected'] !== 'all') {
 			$yr = $year_filter['selected'];
-			$this->db->where('tanggal >=', $yr . '-01-01');
-			$this->db->where('tanggal <=', $yr . '-12-31');
+			$this->db->where('v.tanggal >=', $yr . '-01-01');
+			$this->db->where('v.tanggal <=', $yr . '-12-31');
 		}
 		$rows = $this->db
-			->order_by('tanggal', 'DESC')
-			->order_by('jurnal_umum_id', 'DESC')
-			->order_by('baris_ke', 'ASC')
+			->order_by('v.tanggal', 'DESC')
+			->order_by('v.jurnal_umum_id', 'DESC')
+			->order_by('v.baris_ke', 'ASC')
 			->get()
 			->result_array();
+
+		foreach ($rows as &$r) {
+			if ($r['sumber'] === 'DEP' && ! empty($r['nama_aset_trx'])) {
+				if ((float) $r['debet'] > 0.0) {
+					$r['nama_akun'] = 'Beban Penyusutan - ' . $r['nama_aset_trx'];
+				} elseif ((float) $r['kredit'] > 0.0) {
+					$r['nama_akun'] = 'Akumulasi Penyusutan - ' . $r['nama_aset_trx'];
+				}
+			}
+		}
+		unset($r);
 
 		$month_groups = $this->group_rows_by_month($rows, 'tanggal');
 		foreach ($month_groups as &$mg) {
