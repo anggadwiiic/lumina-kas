@@ -261,12 +261,8 @@ class Lumina_aset_model extends CI_Model
 			return 0;
 		}
 
-		$jadwal_awal = date('Y-m-t', strtotime($pengaturan->jadwal_awal_penyusutan));
+		$jadwal_awal_default = date('Y-m-t', strtotime($pengaturan->jadwal_awal_penyusutan));
 		$dep_post = $this->resolve_dep_post_date($tgl_lap ? $tgl_lap : date('Y-m-d'));
-
-		if ($dep_post < $jadwal_awal) {
-			return 0;
-		}
 
 		$aset_list = $this->db
 			->from('daftar_aset_tetap')
@@ -274,7 +270,21 @@ class Lumina_aset_model extends CI_Model
 			->get()
 			->result_array();
 
-		$months = $this->_build_month_ends($jadwal_awal, $dep_post);
+		$start_eom = $jadwal_awal_default;
+		foreach ($aset_list as $aset_cek) {
+			if ((float) $aset_cek['akum_awal'] <= 0.0 && ! empty($aset_cek['mulai_disusutkan'])) {
+				$eom_aset = date('Y-m-t', strtotime($aset_cek['mulai_disusutkan']));
+				if ($eom_aset < $start_eom) {
+					$start_eom = $eom_aset;
+				}
+			}
+		}
+
+		if ($dep_post < $start_eom) {
+			return 0;
+		}
+
+		$months = $this->_build_month_ends($start_eom, $dep_post);
 		$posted_count = 0;
 
 		foreach ($aset_list as $aset) {
@@ -282,17 +292,20 @@ class Lumina_aset_model extends CI_Model
 			$umur_tahun = max(1, (int) $aset['umur_tahun']);
 			$bulan_total = $umur_tahun * 12;
 			$eom_mulai = date('Y-m-t', strtotime($aset['mulai_disusutkan']));
+			// Aset yang sudah memiliki akum_awal tetap mengikuti jadwal_awal_penyusutan pengaturan
+			if ((float) $aset['akum_awal'] > 0.0 && $eom_mulai < $jadwal_awal_default) {
+				$eom_mulai = $jadwal_awal_default;
+			}
 			$eom_selesai = date('Y-m-t', strtotime(date('Y-m-01', strtotime($eom_mulai)) . ' +' . ($bulan_total - 1) . ' months'));
 			$batas_susut = max(0.0, (float) $aset['harga_perolehan'] - (float) $aset['nilai_residu']);
 			$susut_bln = (float) $aset['susut_per_bulan'];
 			$tgl_berhenti = ! empty($aset['tgl_berhenti']) ? $aset['tgl_berhenti'] : NULL;
 
-			// Hitung akumulasi awal + baris penyusutan yang mungkin sudah ada sebelum jadwal_awal
 			$prior_row = $this->db
 				->select('COALESCE(SUM(nilai_penyusutan), 0) AS total_prior')
 				->from('penyusutan')
 				->where('aset_tetap_id', $aset_id)
-				->where('tgl_akhir_bulan <', $jadwal_awal)
+				->where('tgl_akhir_bulan <', $start_eom)
 				->get()
 				->row();
 			$akum_berjalan = (float) $aset['akum_awal'] + ($prior_row ? (float) $prior_row->total_prior : 0.0);
@@ -322,7 +335,6 @@ class Lumina_aset_model extends CI_Model
 					continue;
 				}
 
-				// Pada bulan terakhir masa manfaat, tutup seluruh sisa dasar susut (koreksi pembulatan)
 				$nilai_susut = ($eom === $eom_selesai)
 					? $sisa_disusutkan
 					: min($susut_bln, $sisa_disusutkan);
@@ -783,7 +795,6 @@ class Lumina_aset_model extends CI_Model
 				'akun_akumulasi_id' => (int) $kategori->akun_akumulasi_id,
 				'akun_beban_id'     => (int) $kategori->akun_beban_susut_id,
 			));
-
 			// 1. Selaraskan transaksi pembelian & jurnal umum asal jika sumber = Transaksi
 			if ($aset->sumber === 'Transaksi' && ! empty($aset->transaksi_beli_id)) {
 				$trx_id = (int) $aset->transaksi_beli_id;
@@ -799,6 +810,10 @@ class Lumina_aset_model extends CI_Model
 					));
 
 					$jurnal = $this->db->get_where('jurnal_umum', array('transaksi_id' => $trx_id))->row();
+					if (! $jurnal && ! empty($trx->id_transaksi)) {
+						$jurnal = $this->db->get_where('jurnal_umum', array('no_jurnal' => $trx->id_transaksi))->row();
+					}
+
 					if ($jurnal) {
 						$this->db->where('id', (int) $jurnal->id)->update('jurnal_umum', array(
 							'tanggal'    => $tgl_perolehan,
@@ -841,6 +856,17 @@ class Lumina_aset_model extends CI_Model
 					$jurnal_ids[] = (int) $dr['jurnal_umum_id'];
 				}
 			}
+
+			$dep_jurnals = $this->db
+				->select('id')
+				->where('sumber', 'DEP')
+				->like('no_jurnal', 'DEP-' . $aset->kode_aset . '-', 'after')
+				->get('jurnal_umum')
+				->result_array();
+			foreach ($dep_jurnals as $dj) {
+				$jurnal_ids[] = (int) $dj['id'];
+			}
+			$jurnal_ids = array_values(array_unique($jurnal_ids));
 
 			$this->db->where('aset_tetap_id', $id)->delete('penyusutan');
 			if (! empty($jurnal_ids)) {
