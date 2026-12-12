@@ -25,6 +25,11 @@ foreach ($meta['jenis_transaksi'] as $jt) {
 
 $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->umur_manfaat_default > 0)
   ? (int) $meta['pengaturan']->umur_manfaat_default : 4;
+
+$hari_ini = date('Y-m-d');
+$default_tgl_trx = (! empty($periode['tgl_lap']) && $periode['tgl_lap'] <= $hari_ini)
+  ? $periode['tgl_lap']
+  : $hari_ini;
 ?>
 <div class="container-fluid mt--6">
   <div class="row">
@@ -40,146 +45,6 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
         </div>
         <div class="card-body">
           <div id="trx-alert" class="alert d-none mb-3" role="alert" aria-live="polite"></div>
-
-          <!-- <form id="form-transaksi">
-            <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
-
-            <div class="lumina-form-step">
-              <div class="lumina-step-title">1. Jenis, Tanggal &amp; Nominal</div>
-
-              <div class="form-row">
-                <div class="col-lg-6 col-md-12 mb-3">
-                  <label class="form-control-label text-xs" for="trx-jenis">Jenis Transaksi</label>
-                  <select name="jenis_transaksi_id" id="trx-jenis" class="form-control" data-searchable="true" data-placeholder="Ketik atau pilih jenis transaksi..." required>
-                    <option value="">Ketik atau pilih jenis transaksi...</option>
-                    <?php foreach ($grup_jenis as $nama_grup => $items): ?>
-                      <?php if (! empty($items)): ?>
-                        <optgroup label="<?= html_escape($nama_grup) ?>">
-                          <?php foreach ($items as $jt): ?>
-                            <option value="<?= (int) $jt['id'] ?>"><?= (int) $jt['urutan'] ?>. <?= html_escape($jt['nama_jenis']) ?></option>
-                          <?php endforeach; ?>
-                        </optgroup>
-                      <?php endif; ?>
-                    <?php endforeach; ?>
-                  </select>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-3">
-                  <label class="form-control-label text-xs" for="trx-tanggal">Tanggal Transaksi</label>
-                  <input type="date" name="tanggal" id="trx-tanggal" class="form-control" value="<?= html_escape($periode['tgl_lap']) ?>" required>
-                </div>
-                <div class="col-lg-3 col-md-6 mb-3" id="wrap-nominal">
-                  <label class="form-control-label text-xs" for="trx-nominal">Nominal (Rp)</label>
-                  <input type="text" inputmode="numeric" name="nominal" id="trx-nominal" class="form-control text-right font-weight-bold lumina-rupiah" placeholder="0">
-                </div>
-              </div>
-            </div>
-
-            <div class="lumina-form-step d-none" id="wrap-step-detail">
-              <div class="lumina-step-title">2. Detail Akun, Pihak &amp; Rincian</div>
-              <div class="form-row">
-                <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-kas-bank">
-                  <label class="form-control-label text-xs" for="trx-kas-bank">Kas / Bank</label>
-                  <select name="kas_bank" id="trx-kas-bank" class="form-control">
-                    <option value="">Pilih Kas / Bank...</option>
-                    <option value="Kas">Kas</option>
-                    <option value="Bank">Bank</option>
-                  </select>
-                </div>
-
-                <div class="col-md-4 col-sm-6 mb-3 d-none" id="wrap-rek-bank">
-                  <label class="form-control-label text-xs" for="trx-rek-bank">Rekening Bank</label>
-                  <select name="rekening_bank_id" id="trx-rek-bank" class="form-control">
-                    <?php foreach ($meta['rekening_kas_bank'] as $rk): ?>
-                      <?php if ($rk['jenis'] === 'Bank'): ?>
-                        <option value="<?= (int) $rk['id'] ?>"><?= html_escape($rk['kode_akun'] . ' - ' . $rk['nama_akun'] . ($rk['keterangan'] ? ' (' . $rk['keterangan'] . ')' : '')) ?></option>
-                      <?php endif; ?>
-                    <?php endforeach; ?>
-                  </select>
-                </div>
-
-                <div class="col-md-5 mb-3 d-none" id="wrap-rincian">
-                  <label class="form-control-label text-xs" for="trx-rincian" id="lbl-rincian">Rincian</label>
-                  <select name="rincian_id" id="trx-rincian" class="form-control" data-searchable="true"></select>
-                </div>
-
-                <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-aset-umur">
-                  <label class="form-control-label text-xs" for="trx-umur-tahun">Umur Manfaat (Tahun)</label>
-                  <small class="d-block mt-1" style="color: #475569;">Default: <?= $default_umur_aset ?> tahun</small>
-                  <input type="number" step="1" min="1" max="100" name="umur_tahun" id="trx-umur-tahun" class="form-control" value="<?= $default_umur_aset ?>" placeholder="<?= $default_umur_aset ?>">
-                </div>
-
-                <div class="col-md-4 col-sm-6 mb-3 d-none" id="wrap-aset-residu">
-                  <small id="trx-susut-hint" class="d-block mt-1" style="color: #475569;">Estimasi susut: Rp 0/bln</small>
-                  <label class="form-control-label text-xs" for="trx-nilai-residu">Nilai Residu (Rp)</label>
-                  <input type="text" inputmode="numeric" name="nilai_residu" id="trx-nilai-residu" class="form-control text-right lumina-rupiah" placeholder="0">
-                </div>
-
-                <div class="col-md-5 mb-3 d-none" id="wrap-lawan">
-                  <label class="form-control-label text-xs" for="trx-lawan" id="lbl-lawan">Akun Lawan / Tujuan</label>
-                  <select name="akun_lawan_id" id="trx-lawan" class="form-control" data-searchable="true"></select>
-                </div>
-
-                <div class="col-md-4 col-sm-6 mb-3 d-none" id="wrap-pihak">
-                  <label class="form-control-label text-xs" for="trx-pihak">Pihak (Pelanggan / Pemasok)</label>
-                  <select name="kode_bantu_id" id="trx-pihak" class="form-control" data-searchable="true"></select>
-                </div>
-
-                <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-qty">
-                  <label class="form-control-label text-xs" for="trx-qty">Jumlah (Unit)</label>
-                  <input type="number" step="0.01" min="0" name="jumlah_unit" id="trx-qty" class="form-control" placeholder="0">
-                  <small id="trx-stok-hint" class="d-block mt-1" style="color: #475569;"></small>
-                </div>
-
-                <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-tempo">
-                  <label class="form-control-label text-xs" for="trx-tempo">Jatuh Tempo</label>
-                  <input type="date" name="jatuh_tempo" id="trx-tempo" class="form-control">
-                </div>
-
-                <div class="col-md-6 mb-3 d-none" id="wrap-ref">
-                  <label class="form-control-label text-xs" for="trx-ref" id="lbl-ref">Referensi</label>
-                  <select name="ref_id" id="trx-ref" class="form-control" data-searchable="true"></select>
-                </div>
-              </div>
-            </div>
-
-            <div class="lumina-form-step">
-              <div class="lumina-step-title">3. Keterangan &amp; Informasi Tambahan</div>
-              <div class="form-row">
-                <div class="col-md-6 mb-3">
-                  <label class="form-control-label text-xs" for="trx-keterangan">Keterangan (atau Nama Aset jika beli aset)</label>
-                  <input type="text" name="keterangan" id="trx-keterangan" class="form-control" maxlength="255" placeholder="Contoh: Penerimaan Jasa Dokumentasi Event" required>
-                </div>
-                <div class="col-md-3 col-sm-6 mb-3">
-                  <label class="form-control-label text-xs" for="trx-bukti">No. Bukti (Opsional)</label>
-                  <input type="text" name="no_bukti" id="trx-bukti" class="form-control" maxlength="60" placeholder="Mis. INV-077">
-                </div>
-                <div class="col-md-3 col-sm-6 mb-3">
-                  <label class="form-control-label text-xs" for="trx-proyek">Proyek / Kegiatan (Opsional)</label>
-                  <select name="proyek_id" id="trx-proyek" class="form-control">
-                    <?php if (empty($meta['proyek_list'])): ?>
-                      <option value="">Umum / Tanpa Proyek</option>
-                    <?php else: ?>
-                      <?php foreach ($meta['proyek_list'] as $pr): ?>
-                        <option value="<?= (int) $pr['id'] ?>" <?= (int) $pr['proyek_umum_default'] === 1 ? 'selected' : '' ?>><?= html_escape($pr['nama_proyek']) ?></option>
-                      <?php endforeach; ?>
-                    <?php endif; ?>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div id="wrap-dup-confirm" class="custom-control custom-checkbox mb-3 d-none">
-              <input type="checkbox" class="custom-control-input" id="trx-konfirmasi-ganda" name="konfirmasi_ganda" value="1">
-              <label class="custom-control-label text-sm" for="trx-konfirmasi-ganda">
-                Saya yakin ini bukan transaksi ganda dan tetap ingin menyimpan.
-              </label>
-            </div>
-
-            <div class="d-flex flex-wrap align-items-center" style="gap: 0.5rem;">
-              <button type="submit" id="btn-simpan-trx" class="btn btn-primary btn-sm">Simpan Transaksi</button>
-              <button type="button" id="btn-reset-trx" class="btn btn-outline-secondary btn-sm">Reset Form</button>
-            </div>
-          </form> -->
 
           <form id="form-transaksi">
             <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
@@ -205,7 +70,7 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
                 </div>
                 <div class="col-lg-3 col-md-6 mb-3">
                   <label class="form-control-label text-xs" for="trx-tanggal">Tanggal Transaksi</label>
-                  <input type="date" name="tanggal" id="trx-tanggal" class="form-control" value="<?= html_escape($periode['tgl_lap']) ?>" required>
+                  <input type="date" name="tanggal" id="trx-tanggal" class="form-control" value="<?= html_escape($default_tgl_trx) ?>" max="<?= html_escape($hari_ini) ?>" required>
                 </div>
                 <div class="col-lg-3 col-md-6 mb-3" id="wrap-nominal">
                   <label class="form-control-label text-xs" for="trx-nominal">Nominal (Rp)</label>
@@ -240,6 +105,7 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
                 <div class="col-md-5 mb-3 d-none" id="wrap-rincian">
                   <label class="form-control-label text-xs" for="trx-rincian" id="lbl-rincian">Rincian</label>
                   <select name="rincian_id" id="trx-rincian" class="form-control" data-searchable="true"></select>
+                  <small id="trx-jurnal-hint" class="d-block mt-1 font-weight-bold" style="color: #2563eb;"></small>
                 </div>
 
                 <div class="col-md-3 col-sm-6 mb-3 d-none" id="wrap-aset-umur">
@@ -277,6 +143,7 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
                 <div class="col-md-6 mb-3 d-none" id="wrap-ref">
                   <label class="form-control-label text-xs" for="trx-ref" id="lbl-ref">Referensi</label>
                   <select name="ref_id" id="trx-ref" class="form-control" data-searchable="true"></select>
+                  <small id="trx-ref-hint" class="d-block mt-1 font-weight-bold" style="color: #2563eb;"></small>
                 </div>
               </div>
             </div>
@@ -350,6 +217,7 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
 
     var jenisEl = document.getElementById('trx-jenis');
     var tglEl = document.getElementById('trx-tanggal');
+    var maxTanggal = '<?= $hari_ini ?>';
     var nominalEl = document.getElementById('trx-nominal');
     var kasBankEl = document.getElementById('trx-kas-bank');
     var rincianEl = document.getElementById('trx-rincian');
@@ -358,6 +226,8 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
     var qtyEl = document.getElementById('trx-qty');
     var refEl = document.getElementById('trx-ref');
     var stokHintEl = document.getElementById('trx-stok-hint');
+    var jurnalHintEl = document.getElementById('trx-jurnal-hint');
+    var refHintEl = document.getElementById('trx-ref-hint');
     var alertEl = document.getElementById('trx-alert');
     var umurEl = document.getElementById('trx-umur-tahun');
     var residuEl = document.getElementById('trx-nilai-residu');
@@ -395,6 +265,48 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
 
     function formatRp(n) {
       return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    }
+
+    function mapNamaUtang(namaBeban) {
+      var lower = String(namaBeban || '').toLowerCase().trim();
+      if (!lower) return 'Utang usaha';
+      if (lower.indexOf('gaji') !== -1 || lower.indexOf('upah') !== -1 || lower.indexOf('honor') !== -1) {
+        return 'Utang gaji';
+      }
+      if (lower.indexOf('pajak') !== -1) {
+        return 'Utang pajak';
+      }
+      if (lower.indexOf('lain') !== -1) {
+        return 'Utang lain lain';
+      }
+      return 'Utang usaha';
+    }
+
+    function updateUtangPiutangHint() {
+      if (jurnalHintEl) jurnalHintEl.textContent = '';
+      if (refHintEl) refHintEl.textContent = '';
+
+      var rule = jenisMap[jenisEl.value];
+      if (!rule) return;
+
+      if (rule.pihak === 'UTANG') {
+        if (rule.grup_ref === 'NONE') {
+          var rOpt = rincianEl.options[rincianEl.selectedIndex];
+          if (rOpt && rOpt.value && jurnalHintEl) {
+            var namaBeban = rOpt.textContent.replace(/^\d+\s*-\s*/, '');
+            var labelUtang = mapNamaUtang(namaBeban);
+            jurnalHintEl.textContent = 'Jenis Jurnal: Utang (' + namaBeban + ' [D] / ' + labelUtang + ' [K])';
+          }
+        } else if (rule.grup_ref === 'FU' && refHintEl) {
+          refHintEl.textContent = 'Jenis Jurnal: Pelunasan Utang';
+        }
+      } else if (rule.pihak === 'PIUTANG') {
+        if (rule.grup_ref === 'NONE' && jurnalHintEl) {
+          jurnalHintEl.textContent = 'Jenis Jurnal: Piutang (Piutang Usaha [D] / Pendapatan [K])';
+        } else if (rule.grup_ref === 'FP' && refHintEl) {
+          refHintEl.textContent = 'Jenis Jurnal: Pelunasan Piutang';
+        }
+      }
     }
 
     function updatePerlengkapanHint() {
@@ -481,6 +393,7 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
         });
         toggle('wrap-nominal', true);
         nominalEl.readOnly = false;
+        updateUtangPiutangHint();
         return;
       }
 
@@ -663,6 +576,7 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
       toggle('wrap-step-detail', pakaiKb || hasRincian || hasLawan || hasPihak || hasTempo || hasQty || hasRef || isBeliAset);
       updatePerlengkapanHint();
       updateAsetSusutHint();
+      updateUtangPiutangHint();
     }
 
     jenisEl.addEventListener('change', applyRuleUI);
@@ -671,12 +585,11 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
       var pakaiKb = rule && String(rule.pakai_kas_bank) === '1';
       toggle('wrap-rek-bank', pakaiKb && kasBankEl.value === 'Bank');
     });
-    rincianEl.addEventListener('change', updatePerlengkapanHint);
+    rincianEl.addEventListener('change', function() {
+      updatePerlengkapanHint();
+      updateUtangPiutangHint();
+    });
     qtyEl.addEventListener('input', updatePerlengkapanHint);
-
-    nominalEl.addEventListener('input', updateAsetSusutHint);
-    if (umurEl) umurEl.addEventListener('input', updateAsetSusutHint);
-    if (residuEl) residuEl.addEventListener('input', updateAsetSusutHint);
 
     refEl.addEventListener('change', function() {
       var opt = refEl.options[refEl.selectedIndex];
@@ -688,10 +601,29 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
         pihakEl.value = opt.dataset.pihakId;
         if (window.LuminaSelect) window.LuminaSelect.refresh(pihakEl);
       }
+      updateUtangPiutangHint();
     });
+
+    function isFutureDate(tglStr) {
+      return !!(tglStr && tglStr > maxTanggal);
+    }
+
+    function formatTanggalIndo(ymd) {
+      var parts = String(ymd || '').split('-');
+      return parts.length === 3 ? (parts[2] + '/' + parts[1] + '/' + parts[0]) : ymd;
+    }
 
     tglEl.addEventListener('change', function() {
       if (!tglEl.value) return;
+
+      if (isFutureDate(tglEl.value)) {
+        alertEl.className = 'alert alert-danger mb-3';
+        alertEl.textContent = 'Tanggal transaksi tidak boleh sesudah hari ini (' + formatTanggalIndo(maxTanggal) + ').';
+        tglEl.value = maxTanggal;
+      } else if (alertEl.textContent.indexOf('Tanggal transaksi tidak boleh') !== -1) {
+        alertEl.className = 'alert d-none mb-3';
+      }
+
       fetch('<?= site_url('Transaksi/perlengkapan_info') ?>?tanggal=' + encodeURIComponent(tglEl.value), {
           headers: {
             'X-Requested-With': 'XMLHttpRequest'
@@ -798,6 +730,14 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
 
     formEl.addEventListener('submit', function(e) {
       e.preventDefault();
+
+      if (isFutureDate(tglEl.value)) {
+        alertEl.className = 'alert alert-danger mb-3';
+        alertEl.textContent = 'Tanggal transaksi tidak boleh sesudah hari ini (' + formatTanggalIndo(maxTanggal) + ').';
+        tglEl.focus();
+        return;
+      }
+
       var jenisOpt = jenisEl.options[jenisEl.selectedIndex];
       var jenisLabel = (jenisOpt && jenisOpt.value) ? jenisOpt.textContent.trim() : '-';
       var nominalVal = window.LuminaRupiah.getValue(nominalEl);

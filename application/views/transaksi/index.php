@@ -100,8 +100,8 @@
                 <div class="lumina-month-accordion" id="trx-month-accordion">
                   <?php foreach ($month_groups as $idx => $mg): ?>
                     <?php
-                      $is_first = ($idx === 0);
-                      $collapse_id = 'trx-month-' . preg_replace('/[^a-zA-Z0-9_-]/', '', $mg['ym']);
+                    $is_first = ($idx === 0);
+                    $collapse_id = 'trx-month-' . preg_replace('/[^a-zA-Z0-9_-]/', '', $mg['ym']);
                     ?>
                     <div class="lumina-month-card">
                       <button type="button"
@@ -154,6 +154,11 @@
                                     <td data-label="Kas/Bank"><?= html_escape($r['kas_bank']) ?></td>
                                     <td data-label="Jurnal (D / K)">
                                       <span class="badge badge-secondary"><?= html_escape($r['kode_jurnal']) ?></span>
+                                      <?php if (! empty($r['badge_utang_piutang'])): ?>
+                                        <span class="badge <?= strpos($r['badge_utang_piutang'], 'Utang') !== FALSE ? 'badge-warning' : 'badge-info' ?>">
+                                          <?= html_escape($r['badge_utang_piutang']) ?>
+                                        </span>
+                                      <?php endif; ?>
                                       <div class="lumina-trx-sub"><?= html_escape($r['ringkasan_jurnal']) ?></div>
                                     </td>
                                     <td data-label="Nominal" class="text-right font-weight-bold">Rp <?= number_format((float) $r['nominal_dicatat'], 0, ',', '.') ?></td>

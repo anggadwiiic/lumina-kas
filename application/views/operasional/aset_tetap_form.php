@@ -64,7 +64,7 @@
 									<label class="form-control-label text-xs" for="aset-harga">Harga Perolehan (Rp) <span class="text-danger">*</span></label>
 									<input type="text" inputmode="numeric" name="harga_perolehan" id="aset-harga"
 										class="form-control text-right font-weight-bold lumina-rupiah"
-										value="<?= number_format((float) $item->harga_perolehan, 0, ',', '.') ?>" required>
+										value="<?= number_format((float) $item->harga_perolehan, 0, '', '') ?>" required>
 								</div>
 							</div>
 
