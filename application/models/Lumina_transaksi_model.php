@@ -616,9 +616,9 @@ class Lumina_transaksi_model extends CI_Model
 	public function simpan_transaksi($raw, $user_id = NULL, $tgl_lap = NULL)
 	{
 		$check = $this->validate_and_prepare($raw);
-		if ($tanggal > date('Y-m-d')) {
-			$errors[] = 'Tanggal transaksi tidak boleh melebihi hari ini (' . date('d/m/Y') . ').';
-		}
+		// if ($tanggal > date('Y-m-d')) {
+		// 	$errors[] = 'Tanggal transaksi tidak boleh melebihi hari ini (' . date('d/m/Y') . ').';
+		// }
 		if (! $check['ok']) {
 			return array(
 				'ok'       => FALSE,
