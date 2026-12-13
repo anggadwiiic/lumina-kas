@@ -75,6 +75,9 @@ if ($seg1 === '' || $seg1 === 'home') {
       <span class="lumina-brand-mark" aria-hidden="true">L</span>
       <span class="lumina-brand-text"><?= SHORT_SITE_URL ?></span>
     </a>
+    <button type="button" class="btn btn-link p-0 d-none d-xl-inline-flex" id="lumina-sidebar-desktop-toggle" aria-label="Perkecil atau perluas menu samping" aria-expanded="true" title="Perkecil / Perluas Menu">
+      <i class="fas fa-chevron-left" aria-hidden="true"></i>
+    </button>
     <button type="button" class="btn btn-link p-2 d-xl-none" id="lumina-sidebar-close" aria-label="Tutup menu samping">
       <i class="fas fa-times text-dark"></i>
     </button>
@@ -118,10 +121,10 @@ if ($seg1 === '' || $seg1 === 'home') {
   <nav class="navbar navbar-top navbar-expand navbar-light bg-white border-bottom" aria-label="Menu Atas">
     <div class="container-fluid">
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <button type="button" class="btn btn-link p-2 mr-2" id="lumina-sidebar-toggle" aria-label="Buka atau tutup menu samping" title="Buka / Tutup Menu">
+        <button type="button" class="btn btn-link p-2 mr-2 d-xl-none" id="lumina-sidebar-toggle" aria-label="Buka atau tutup menu samping" title="Buka / Tutup Menu">
           <i class="fas fa-bars" style="color: #1e293b; font-size: 1.1rem;"></i>
         </button>
-        <span class="text-sm font-weight-600 d-none d-md-inline" style="color: #334155;"><?= html_escape(SITE_URL) ?></span>
+        <span class="d-none d-md-inline" style="font-size: 0.875rem; font-weight: 600; color: #475569;"><?= html_escape(SITE_URL) ?></span>
         <ul class="navbar-nav align-items-center ml-auto">
           <li class="nav-item dropdown">
             <a class="nav-link pr-0" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

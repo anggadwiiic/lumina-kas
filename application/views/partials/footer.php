@@ -1,8 +1,10 @@
       <footer class="footer pt-2">
-        <div class="row align-items-center justify-content-lg-between">
-          <div class="col-lg-6">
-            <div class="copyright text-center text-lg-left" style="color: #475569;">
-              &copy; <?= date('Y') ?> <strong style="color: #0f172a;"><?= SHORT_SITE_URL ?></strong> - <?= html_escape(SITE_URL) ?>
+        <div class="container-fluid">
+          <div class="row align-items-center justify-content-lg-between">
+            <div class="col-lg-6">
+              <div class="copyright text-center text-lg-left" style="color: #475569;">
+                &copy; <?= date('Y') ?> <strong style="color: #0f172a;"><?= SHORT_SITE_URL ?></strong> - <?= html_escape(SITE_URL) ?>
+              </div>
             </div>
           </div>
         </div>
@@ -21,6 +23,7 @@
         (function() {
           var body = document.body;
           var toggleBtn = document.getElementById('lumina-sidebar-toggle');
+          var desktopToggleBtn = document.getElementById('lumina-sidebar-desktop-toggle');
           var closeBtn = document.getElementById('lumina-sidebar-close');
           var storageKey = 'lumina_sidebar_state';
           var backdrop = null;
@@ -73,6 +76,9 @@
           if (isDesktop() && localStorage.getItem(storageKey) === 'collapsed') {
             body.classList.add('lumina-sidebar-collapsed');
           }
+          if (desktopToggleBtn) {
+            desktopToggleBtn.setAttribute('aria-expanded', body.classList.contains('lumina-sidebar-collapsed') ? 'false' : 'true');
+          }
           syncSidebarTooltips();
 
           // Pertahankan posisi scroll sidebar antar perpindahan halaman agar menu yang diklik tetap terlihat
@@ -113,13 +119,19 @@
             });
           });
 
+          if (desktopToggleBtn) {
+            desktopToggleBtn.addEventListener('click', function() {
+              if (!isDesktop()) return;
+              var collapsed = body.classList.toggle('lumina-sidebar-collapsed');
+              localStorage.setItem(storageKey, collapsed ? 'collapsed' : 'open');
+              desktopToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+              syncSidebarTooltips();
+            });
+          }
+
           if (toggleBtn) {
             toggleBtn.addEventListener('click', function() {
-              if (isDesktop()) {
-                var collapsed = body.classList.toggle('lumina-sidebar-collapsed');
-                localStorage.setItem(storageKey, collapsed ? 'collapsed' : 'open');
-                syncSidebarTooltips();
-              } else if (body.classList.contains('lumina-sidebar-mobile-open')) {
+              if (body.classList.contains('lumina-sidebar-mobile-open')) {
                 closeMobileSidebar();
               } else {
                 openMobileSidebar();
@@ -944,10 +956,13 @@
               }
 
               var limitSelect = null;
+              var displayWrap = null;
               if (filterableRows.length > 5) {
-                var displayWrap = document.createElement('label');
+                displayWrap = document.createElement('div');
                 displayWrap.className = 'lumina-table-display mb-0';
-                displayWrap.textContent = 'Tampilkan';
+                var displayText = document.createElement('span');
+                displayText.textContent = 'Tampilkan';
+                displayWrap.appendChild(displayText);
 
                 limitSelect = document.createElement('select');
                 limitSelect.className = 'lumina-table-display-select';
@@ -960,15 +975,15 @@
                 });
                 limitSelect.value = '10';
                 displayWrap.appendChild(limitSelect);
-                rightGroup.appendChild(displayWrap);
               }
 
               var countPill = document.createElement('span');
               countPill.className = 'lumina-table-count';
               countPill.textContent = filterableRows.length + ' baris';
-              rightGroup.appendChild(countPill);
 
-              toolbar.appendChild(rightGroup);
+              if (rightGroup.children.length > 0) {
+                toolbar.appendChild(rightGroup);
+              }
               wrapEl.parentNode.insertBefore(toolbar, wrapEl);
 
               var paginationBar = document.createElement('div');
@@ -979,7 +994,7 @@
               var currentPage = 1;
 
               function renderPagination(totalMatched, pageSize, totalPages) {
-                if (!limitSelect || pageSize === 0 || totalMatched <= pageSize) {
+                if (!limitSelect) {
                   paginationBar.style.display = 'none';
                   paginationBar.innerHTML = '';
                   return;
@@ -987,11 +1002,28 @@
                 paginationBar.style.display = 'flex';
                 paginationBar.innerHTML = '';
 
-                var startRow = ((currentPage - 1) * pageSize) + 1;
-                var endRow = Math.min(currentPage * pageSize, totalMatched);
+                var footerLeft = document.createElement('div');
+                footerLeft.className = 'lumina-table-footer-left';
+                if (displayWrap) {
+                  footerLeft.appendChild(displayWrap);
+                }
+
                 var info = document.createElement('span');
-                info.textContent = 'Menampilkan ' + startRow + ' - ' + endRow + ' dari ' + totalMatched + ' baris';
-                paginationBar.appendChild(info);
+                if (totalMatched === 0) {
+                  info.textContent = 'Tidak ada baris yang cocok';
+                } else if (pageSize === 0) {
+                  info.textContent = 'Menampilkan 1 - ' + totalMatched + ' dari ' + totalMatched + ' baris';
+                } else {
+                  var startRow = ((currentPage - 1) * pageSize) + 1;
+                  var endRow = Math.min(currentPage * pageSize, totalMatched);
+                  info.textContent = 'Menampilkan ' + startRow + ' - ' + endRow + ' dari ' + totalMatched + ' baris';
+                }
+                footerLeft.appendChild(info);
+                paginationBar.appendChild(footerLeft);
+
+                if (pageSize === 0 || totalMatched <= pageSize) {
+                  return;
+                }
 
                 var btns = document.createElement('div');
                 btns.className = 'lumina-page-btns';

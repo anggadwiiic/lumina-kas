@@ -56,7 +56,7 @@
       background-color: #ffffff;
       border-right: 1px solid #e2e8f0;
       box-shadow: 2px 0 14px rgba(15, 23, 42, 0.07);
-      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .lumina-sidebar-header {
@@ -81,6 +81,11 @@
       text-decoration: none !important;
       overflow: hidden;
       white-space: nowrap;
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 200px;
+      opacity: 1;
+      transition: opacity 0.15s ease 0.08s, max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1), padding 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .lumina-brand-mark {
@@ -112,7 +117,7 @@
       flex: 1 1 auto;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 12px 12px 24px;
+      padding: 12px 12px 36px;
     }
 
     .lumina-sidebar-scroll::-webkit-scrollbar {
@@ -129,13 +134,13 @@
     }
 
     .lumina-sidebar-group+.lumina-sidebar-group {
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid #f1f5f9;
       transition: border-color 0.3s ease;
     }
 
-    /* Memakai max-height + opacity (bukan display:none) agar item menu di bawahnya tidak melompat saat ditutup */
+    /* Memakai max-height + opacity agar item menu di bawahnya tidak melompat saat ditutup */
     .lumina-sidebar-heading {
       display: block;
       text-align: left;
@@ -151,7 +156,7 @@
       opacity: 1;
       white-space: nowrap;
       overflow: hidden;
-      transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: max-height 0.22s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s ease, padding 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .lumina-sidebar-list {
@@ -230,13 +235,14 @@
       overflow: hidden;
       text-overflow: ellipsis;
       opacity: 1;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.15s ease 0.08s;
     }
 
     /* Nonaktifkan transisi saat inisialisasi awal halaman agar sidebar collapsed tidak berkedip */
     body.lumina-preload #sidenav-main.lumina-sidebar,
     body.lumina-preload #sidenav-main+#panel,
     body.lumina-preload .navbar-top,
+    body.lumina-preload .lumina-brand,
     body.lumina-preload .lumina-brand-text,
     body.lumina-preload .lumina-sidebar-text,
     body.lumina-preload .lumina-sidebar-heading {
@@ -258,11 +264,33 @@
       align-items: center !important;
       border-bottom: 1px solid #e2e8f0 !important;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-      transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     #panel {
       padding-top: 64px !important;
+    }
+
+    #lumina-sidebar-desktop-toggle {
+      width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      color: #475569;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.25s ease;
+    }
+
+    #lumina-sidebar-desktop-toggle:hover,
+    #lumina-sidebar-desktop-toggle:focus-visible {
+      background-color: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
     }
 
     #lumina-sidebar-toggle {
@@ -286,7 +314,7 @@
     @media (min-width: 1200px) {
       #sidenav-main+#panel {
         margin-left: 256px !important;
-        transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
       }
 
       .navbar-top {
@@ -305,8 +333,22 @@
         margin-left: 68px !important;
       }
 
-      body.lumina-sidebar-collapsed .lumina-brand-text {
+      body.lumina-sidebar-collapsed .lumina-sidebar-header {
+        justify-content: center;
+        padding: 0;
+      }
+
+      body.lumina-sidebar-collapsed .lumina-brand {
+        flex: 0 0 0;
+        max-width: 0;
+        padding: 0;
         opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.1s ease 0s, max-width 0.22s cubic-bezier(0.4, 0, 0.2, 1), padding 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      body.lumina-sidebar-collapsed #lumina-sidebar-desktop-toggle i {
+        transform: rotate(180deg);
       }
 
       body.lumina-sidebar-collapsed .lumina-sidebar-group+.lumina-sidebar-group {
@@ -322,6 +364,8 @@
 
       body.lumina-sidebar-collapsed .lumina-sidebar-text {
         opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.1s ease 0s;
       }
 
       /* Sembunyikan bilah scrollbar visual saat mode ringkas agar pill 44x42px tidak terjepit */
@@ -723,17 +767,31 @@
     /* Toolbar pencarian & filter modern di atas setiap tabel */
     .lumina-table-toolbar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.65rem;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
       margin-bottom: 0.85rem;
     }
 
     .lumina-table-search-box {
       position: relative;
-      flex: 1 1 240px;
-      max-width: 340px;
+      width: 100%;
+    }
+
+    @media (min-width: 992px) {
+      .lumina-table-toolbar {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: flex-start;
+      }
+
+      .lumina-table-search-box {
+        flex: 1 1 200px;
+        min-width: 170px;
+        max-width: 260px;
+        width: auto;
+      }
     }
 
     .lumina-table-search-box i.fa-search {
@@ -752,11 +810,14 @@
     }
 
     .lumina-table-toolbar .form-control-sm {
-      height: 36px;
+      height: 36px !important;
       min-height: 36px;
+      line-height: 1.25;
+      padding: 0 0.65rem;
       border-radius: 8px;
-      border-color: #cbd5e1;
+      border: 1px solid #cbd5e1;
       font-size: 0.82rem;
+      box-sizing: border-box;
     }
 
     .lumina-table-clear {
@@ -782,11 +843,26 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: 8px;
+      width: 100%;
     }
 
     .lumina-table-filter-wrap {
-      min-width: 175px;
+      flex: 1 1 140px;
+      min-width: 130px;
+    }
+
+    @media (min-width: 992px) {
+      .lumina-table-filters {
+        flex: 0 1 auto;
+        flex-wrap: nowrap;
+        width: auto;
+      }
+
+      .lumina-table-filter-wrap {
+        flex: 0 0 auto;
+        min-width: 140px;
+      }
     }
 
     .lumina-table-count {
@@ -803,21 +879,58 @@
       align-items: center;
       gap: 0.45rem;
       font-size: 0.8rem;
+      line-height: 1;
       color: #475569;
       font-weight: 600;
+      margin: 0;
     }
 
+    .lumina-table-pagination select.lumina-table-display-select,
     .lumina-table-display-select {
-      min-width: 78px;
-      height: 36px;
+      width: auto !important;
+      min-width: 76px;
+      max-width: 85px;
+      height: 34px !important;
+      min-height: 34px !important;
+      max-height: 34px !important;
+      line-height: 1.2;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       background-color: #ffffff;
       color: #0f172a;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       padding: 0 0.5rem;
+      box-sizing: border-box;
       cursor: pointer;
+    }
+
+    .lumina-table-pagination .lumina-select-wrap {
+      width: 80px;
+      min-width: 76px;
+      max-width: 85px;
+    }
+
+    .lumina-table-pagination .lumina-select-input {
+      height: 34px !important;
+      min-height: 34px !important;
+      max-height: 34px !important;
+      padding: 0 1.75rem 0 0.65rem !important;
+      font-size: 0.8rem !important;
+      font-weight: 600;
+      border-radius: 8px;
+      line-height: 32px;
+    }
+
+    .lumina-table-pagination .lumina-select-input:focus {
+      outline: none;
+      border-color: #324cdd;
+      box-shadow: 0 0 0 3px rgba(50, 76, 221, 0.12);
+    }
+
+    .lumina-table-pagination .lumina-select-caret {
+      right: 0.55rem;
+      font-size: 0.72rem;
     }
 
     .lumina-table-pagination {
@@ -831,6 +944,40 @@
       border-top: 1px solid #e2e8f0;
       font-size: 0.8rem;
       color: #475569;
+    }
+
+    .lumina-table-footer-left {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 767.98px) {
+      .lumina-table-pagination {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.65rem;
+      }
+
+      .lumina-table-footer-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .lumina-page-btns {
+        width: 100%;
+        justify-content: center;
+        gap: 0.25rem;
+      }
+
+      .lumina-page-btn {
+        min-width: 30px;
+        height: 32px;
+        padding: 0 0.45rem;
+        font-size: 0.78rem;
+      }
     }
 
     .lumina-page-btns {
@@ -1091,11 +1238,12 @@
       position: sticky;
       top: 0;
       z-index: 2;
-      background-color: #f6f9fc;
+      background-color: #f8fafc !important;
     }
 
-    .table-responsive .table thead th {
-      background-color: #f6f9fc;
+    .table-responsive .table thead th,
+    .table-responsive .table thead th:first-child {
+      background-color: #f8fafc !important;
       box-shadow: inset 0 -1px 0 #e2e8f0;
     }
 
