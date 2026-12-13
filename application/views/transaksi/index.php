@@ -12,7 +12,6 @@
             <div class="card-header bg-white pb-2 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
               <div>
                 <h2 class="h3 mb-1" style="color: #0f172a;">Riwayat Transaksi</h2>
-                <p class="text-sm mb-0" style="color: #475569;">Daftar seluruh transaksi yang tercatat di LUMINA.</p>
               </div>
               <div class="d-flex flex-wrap align-items-center no-print" style="gap: 0.5rem;">
                 <?php if (rbac_can('input_transaksi', 'tambah')): ?>
