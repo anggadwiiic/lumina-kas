@@ -152,7 +152,7 @@ $default_tgl_trx = (! empty($periode['tgl_lap']) && $periode['tgl_lap'] <= $hari
               <div class="lumina-step-title">3. Keterangan &amp; Informasi Tambahan</div>
               <div class="form-row">
                 <div class="col-md-6 mb-3">
-                  <label class="form-control-label text-xs" for="trx-keterangan">Keterangan (atau Nama Aset jika beli aset)</label>
+                  <label class="form-control-label text-xs" for="trx-keterangan">Keterangan atau Nama Aset</label>
                   <input type="text" name="keterangan" id="trx-keterangan" class="form-control" maxlength="255" placeholder="Contoh: Penerimaan Jasa Dokumentasi Event" required>
                 </div>
                 <div class="col-md-3 col-sm-6 mb-3">
