@@ -91,7 +91,12 @@
                         <td class="no-print">
                           <div class="d-inline-flex align-items-center" style="gap: 0.35rem;">
                             <?php if (rbac_can('perlengkapan', 'ubah')): ?>
-                              <a href="<?= site_url('Operasional/perlengkapan_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">Ubah</a>
+                              <a href="<?= site_url('Operasional/perlengkapan_form/' . (int) $r['id']) ?>"
+                                class="btn btn-sm btn-outline-primary"
+                                title="Ubah"
+                                aria-label="Ubah <?= html_escape($r['nama_perlengkapan']) ?>">
+                                <i class="fas fa-edit" aria-hidden="true"></i>
+                              </a>
                             <?php endif; ?>
                             <?php if (rbac_can('perlengkapan', 'hapus')): ?>
                               <form method="post"
@@ -104,7 +109,12 @@
                                 data-cancel-text="Batal"
                                 data-loading-text="Menghapus...">
                                 <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                <button type="submit"
+                                  class="btn btn-sm btn-outline-danger"
+                                  title="Hapus"
+                                  aria-label="Hapus <?= html_escape($r['nama_perlengkapan']) ?>">
+                                  <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                </button>
                               </form>
                             <?php endif; ?>
                           </div>

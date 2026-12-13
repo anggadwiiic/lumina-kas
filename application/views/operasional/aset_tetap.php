@@ -75,8 +75,11 @@
 											</td>
 											<?php if (rbac_can('daftar_aset_tetap', 'ubah')): ?>
 												<td class="no-print">
-													<a href="<?= site_url('Operasional/aset_tetap_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">
-														<i class="fas fa-edit mr-1" aria-hidden="true"></i>Edit
+													<a href="<?= site_url('Operasional/aset_tetap_form/' . (int) $r['id']) ?>"
+														class="btn btn-sm btn-outline-primary"
+														title="Edit"
+														aria-label="Edit <?= html_escape($r['kode_aset']) ?>">
+														<i class="fas fa-edit" aria-hidden="true"></i>
 													</a>
 												</td>
 											<?php endif; ?>

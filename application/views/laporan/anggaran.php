@@ -94,7 +94,12 @@ $nama_bulan = array(
                         <td class="no-print">
                           <div class="d-flex flex-wrap" style="gap: 0.35rem;">
                             <?php if (rbac_can('anggaran', 'ubah')): ?>
-                              <a href="<?= site_url('Laporan/anggaran_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">Ubah</a>
+                              <a href="<?= site_url('Laporan/anggaran_form/' . (int) $r['id']) ?>"
+                                class="btn btn-sm btn-outline-primary"
+                                title="Ubah"
+                                aria-label="Ubah anggaran">
+                                <i class="fas fa-edit" aria-hidden="true"></i>
+                              </a>
                             <?php endif; ?>
                             <?php if (rbac_can('anggaran', 'hapus')): ?>
                               <form method="post" action="<?= site_url('Laporan/hapus_anggaran') ?>" class="d-inline"
@@ -106,7 +111,12 @@ $nama_bulan = array(
                                     data-loading-text="Menghapus...">
                                 <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                                 <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                <button type="submit"
+                                  class="btn btn-sm btn-outline-danger"
+                                  title="Hapus"
+                                  aria-label="Hapus anggaran">
+                                  <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                </button>
                               </form>
                             <?php endif; ?>
                           </div>

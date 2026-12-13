@@ -64,8 +64,11 @@
                       <?php if (rbac_can('kas_bank', 'ubah') || rbac_can('kas_bank', 'hapus')): ?>
                         <td class="no-print">
                           <?php if (rbac_can('kas_bank', 'ubah')): ?>
-                            <a href="<?= site_url('Operasional/kas_bank_form/' . (int) $r['id']) ?>" class="btn btn-sm btn-outline-primary">
-                              <i class="fas fa-edit mr-1" aria-hidden="true"></i>Ubah
+                            <a href="<?= site_url('Operasional/kas_bank_form/' . (int) $r['id']) ?>"
+                               class="btn btn-sm btn-outline-primary"
+                               title="Ubah"
+                               aria-label="Ubah <?= html_escape($r['kode_akun']) ?>">
+                              <i class="fas fa-edit" aria-hidden="true"></i>
                             </a>
                           <?php endif; ?>
                           <?php if (rbac_can('kas_bank', 'hapus')): ?>
@@ -73,8 +76,10 @@
                               <input type="hidden" name="<?= $this->security->get_csrf_token_name() ?>" value="<?= $this->security->get_csrf_hash() ?>">
                               <button type="button"
                                       class="btn btn-sm btn-outline-danger btn-hapus-kb"
+                                      title="Hapus"
+                                      aria-label="Hapus <?= html_escape($r['kode_akun']) ?>"
                                       data-nama="<?= html_escape($r['kode_akun'] . ' - ' . $r['nama_akun']) ?>">
-                                <i class="fas fa-trash-alt mr-1" aria-hidden="true"></i>Hapus
+                                <i class="fas fa-trash-alt" aria-hidden="true"></i>
                               </button>
                             </form>
                           <?php endif; ?>
