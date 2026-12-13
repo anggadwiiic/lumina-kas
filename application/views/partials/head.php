@@ -751,6 +751,14 @@
       padding-right: 2rem !important;
     }
 
+    .lumina-table-toolbar .form-control-sm {
+      height: 36px;
+      min-height: 36px;
+      border-radius: 8px;
+      border-color: #cbd5e1;
+      font-size: 0.82rem;
+    }
+
     .lumina-table-clear {
       position: absolute;
       right: 0.5rem;
