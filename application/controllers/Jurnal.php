@@ -7,47 +7,47 @@ class Jurnal extends Auth_Controller
 	{
 		parent::__construct();
 		$this->authorize('jurnal_umum', 'lihat');
+		$this->load->helper('jurnal');
 	}
 
 	public function index()
 	{
 		$periode = $this->get_active_periode();
 		$default_year = ! empty($periode['tgl_lap']) ? date('Y', strtotime($periode['tgl_lap'])) : date('Y');
-		$year_filter = $this->resolve_year_filter('v_jurnal_umum', 'tanggal', $default_year);
+		$year_filter = $this->resolve_year_filter('jurnal_umum', 'tanggal', $default_year);
 
-		$this->db
-			->select("
-				v.no_jurnal,
-				v.tanggal,
-				v.jenis_jurnal,
-				v.sumber,
-				v.kode_akun,
-				v.nama_akun,
-				v.nama_pihak,
-				v.debet,
-				v.kredit,
-				v.keterangan,
-				v.jurnal_umum_id,
-				v.baris_ke,
+		$sql = "
+			SELECT
+				v_jurnal_umum.no_jurnal,
+				v_jurnal_umum.tanggal,
+				v_jurnal_umum.jenis_jurnal,
+				v_jurnal_umum.sumber,
+				v_jurnal_umum.kode_akun,
+				v_jurnal_umum.nama_akun,
+				v_jurnal_umum.nama_pihak,
+				v_jurnal_umum.debet,
+				v_jurnal_umum.kredit,
+				v_jurnal_umum.keterangan,
+				v_jurnal_umum.jurnal_umum_id,
+				v_jurnal_umum.baris_ke,
 				COALESCE(NULLIF(it.keterangan, ''), a.nama_aset) AS nama_aset_trx
-			", FALSE)
-			->from('v_jurnal_umum AS v')
-			->join('penyusutan AS p', "p.jurnal_umum_id = v.jurnal_umum_id AND v.sumber = 'DEP'", 'left')
-			->join('daftar_aset_tetap AS a', 'a.id = p.aset_tetap_id', 'left')
-			->join('input_transaksi AS it', 'it.id = a.transaksi_beli_id', 'left');
+			FROM " . v_jurnal_umum_sql() . "
+			LEFT JOIN penyusutan AS p ON p.jurnal_umum_id = v_jurnal_umum.jurnal_umum_id AND v_jurnal_umum.sumber = 'DEP'
+			LEFT JOIN daftar_aset_tetap AS a ON a.id = p.aset_tetap_id
+			LEFT JOIN input_transaksi AS it ON it.id = a.transaksi_beli_id
+		";
 
+		$params = array();
 		if ($year_filter['selected'] !== 'all') {
 			$yr = $year_filter['selected'];
-			$this->db->where('v.tanggal >=', $yr . '-01-01');
-			$this->db->where('v.tanggal <=', $yr . '-12-31');
+			$sql .= " WHERE v_jurnal_umum.tanggal >= ? AND v_jurnal_umum.tanggal <= ? ";
+			$params[] = $yr . '-01-01';
+			$params[] = $yr . '-12-31';
 		}
 
-		$rows = $this->db
-			->order_by('v.tanggal', 'DESC')
-			->order_by('v.jurnal_umum_id', 'DESC')
-			->order_by('v.baris_ke', 'ASC')
-			->get()
-			->result_array();
+		$sql .= " ORDER BY v_jurnal_umum.tanggal DESC, v_jurnal_umum.jurnal_umum_id DESC, v_jurnal_umum.baris_ke ASC";
+
+		$rows = $this->db->query($sql, $params)->result_array();
 
 		foreach ($rows as &$r) {
 			if ($r['sumber'] === 'DEP' && ! empty($r['nama_aset_trx'])) {

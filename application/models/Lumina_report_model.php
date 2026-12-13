@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /**
  * Mesin perhitungan laporan keuangan LUMINA.
@@ -9,6 +9,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Lumina_report_model extends CI_Model
 {
+	public function __construct()
+	{
+		parent::__construct();
+		$this->load->helper('jurnal');
+	}
+
 	/**
 	 * Ambil konfigurasi kebijakan pembukuan perusahaan (baris id = 1).
 	 *
@@ -400,21 +406,19 @@ class Lumina_report_model extends CI_Model
 		$saldo_awal_all = $this->get_roll_forward_saldo_awal($tgl_awal, $tgl_mulai);
 		$akun = isset($saldo_awal_all[(int) $akun_id]) ? $saldo_awal_all[(int) $akun_id] : NULL;
 
-		if ( ! $akun) {
+		if (! $akun) {
 			return array('akun' => NULL, 'saldo_awal' => 0.0, 'entries' => array(), 'saldo_akhir' => 0.0);
 		}
 
 		$saldo_awal = $akun['saldo_awal_debet'] + $akun['saldo_awal_kredit'];
+		$sql = "SELECT tanggal, no_jurnal, bukti_transaksi, keterangan, debet, kredit
+				FROM " . v_jurnal_umum_sql() . "
+				WHERE akun_id = ?
+				  AND tanggal >= ?
+				  AND tanggal <= ?
+				ORDER BY tanggal ASC, jurnal_umum_id ASC, baris_ke ASC";
 		$mutasi = $this->db
-			->select('tanggal, no_jurnal, bukti_transaksi, keterangan, debet, kredit')
-			->from('v_jurnal_umum')
-			->where('akun_id', (int) $akun_id)
-			->where('tanggal >=', $tgl_mulai)
-			->where('tanggal <=', $tgl_lap)
-			->order_by('tanggal', 'ASC')
-			->order_by('jurnal_umum_id', 'ASC')
-			->order_by('baris_ke', 'ASC')
-			->get()
+			->query($sql, array((int) $akun_id, $tgl_mulai, $tgl_lap))
 			->result_array();
 
 		$saldo = $saldo_awal;
@@ -462,17 +466,17 @@ class Lumina_report_model extends CI_Model
 			->get()
 			->row_array();
 
-		if ( ! $pihak) {
+		if (! $pihak) {
 			return array('pihak' => NULL, 'saldo_awal' => 0.0, 'entries' => array(), 'saldo_akhir' => 0.0);
 		}
 
+		$sql_pre = "SELECT COALESCE(SUM(debet), 0) AS d, COALESCE(SUM(kredit), 0) AS k
+					FROM " . v_jurnal_umum_sql() . "
+					WHERE kode_bantu_id = ?
+					  AND tanggal >= ?
+					  AND tanggal < ?";
 		$pre = $this->db
-			->select('COALESCE(SUM(debet), 0) AS d, COALESCE(SUM(kredit), 0) AS k')
-			->from('v_jurnal_umum')
-			->where('kode_bantu_id', (int) $kode_bantu_id)
-			->where('tanggal >=', $tgl_awal)
-			->where('tanggal <', $tgl_mulai)
-			->get()
+			->query($sql_pre, array((int) $kode_bantu_id, $tgl_awal, $tgl_mulai))
 			->row();
 
 		$pre_d = $pre ? (float) $pre->d : 0.0;
@@ -480,16 +484,14 @@ class Lumina_report_model extends CI_Model
 		$is_piutang = ($pihak['status'] === 'PIUTANG');
 		$saldo_awal = (float) $pihak['sa_dasar'] + ($is_piutang ? ($pre_d - $pre_k) : ($pre_k - $pre_d));
 
+		$sql_mutasi = "SELECT tanggal, no_jurnal, bukti_transaksi, keterangan, debet, kredit
+					   FROM " . v_jurnal_umum_sql() . "
+					   WHERE kode_bantu_id = ?
+						 AND tanggal >= ?
+						 AND tanggal <= ?
+					   ORDER BY tanggal ASC, jurnal_umum_id ASC, baris_ke ASC";
 		$mutasi = $this->db
-			->select('tanggal, no_jurnal, bukti_transaksi, keterangan, debet, kredit')
-			->from('v_jurnal_umum')
-			->where('kode_bantu_id', (int) $kode_bantu_id)
-			->where('tanggal >=', $tgl_mulai)
-			->where('tanggal <=', $tgl_lap)
-			->order_by('tanggal', 'ASC')
-			->order_by('jurnal_umum_id', 'ASC')
-			->order_by('baris_ke', 'ASC')
-			->get()
+			->query($sql_mutasi, array((int) $kode_bantu_id, $tgl_mulai, $tgl_lap))
 			->result_array();
 
 		$saldo = $saldo_awal;
@@ -564,7 +566,7 @@ class Lumina_report_model extends CI_Model
 				}
 				$unassigned_trx += $cnt;
 			} else {
-				if ( ! isset($by_proyek[$pid])) {
+				if (! isset($by_proyek[$pid])) {
 					$by_proyek[$pid] = array('pend' => 0.0, 'beban' => 0.0, 'trx' => 0);
 				}
 				if ($tr['kelas_lr'] === 'PEND') {
@@ -619,15 +621,15 @@ class Lumina_report_model extends CI_Model
 		unset($r);
 
 		// Rekonsiliasi dengan Jurnal Umum (termasuk penyusutan & penyesuaian)
+		$sql_ju = "SELECT ka.grup, COALESCE(SUM(v_jurnal_umum.debet), 0) AS d, COALESCE(SUM(v_jurnal_umum.kredit), 0) AS k
+				   FROM " . v_jurnal_umum_sql() . "
+				   INNER JOIN kode_akun AS ka ON ka.id = v_jurnal_umum.akun_id
+				   WHERE v_jurnal_umum.tanggal >= ?
+					 AND v_jurnal_umum.tanggal <= ?
+					 AND ka.grup IN ('PEND', 'HPP', 'BIAYA')
+				   GROUP BY ka.grup";
 		$ju_rows = $this->db
-			->select('ka.grup, COALESCE(SUM(v.debet), 0) AS d, COALESCE(SUM(v.kredit), 0) AS k')
-			->from('v_jurnal_umum AS v')
-			->join('kode_akun AS ka', 'ka.id = v.akun_id', 'inner')
-			->where('v.tanggal >=', $dari_tgl)
-			->where('v.tanggal <=', $sampai_tgl)
-			->where_in('ka.grup', array('PEND', 'HPP', 'BIAYA'))
-			->group_by('ka.grup')
-			->get()
+			->query($sql_ju, array($dari_tgl, $sampai_tgl))
 			->result_array();
 
 		$ju_pend = 0.0;
@@ -674,10 +676,10 @@ class Lumina_report_model extends CI_Model
 			->join('kode_akun AS ka', 'ka.id = a.akun_id', 'left')
 			->join('daftar_proyek AS p', 'p.id = a.proyek_id', 'left');
 
-		if ( ! empty($tahun)) {
+		if (! empty($tahun)) {
 			$this->db->where('a.tahun', (int) $tahun);
 		}
-		if ( ! empty($bulan)) {
+		if (! empty($bulan)) {
 			$this->db->where('a.bulan', (int) $bulan);
 		}
 
@@ -699,10 +701,10 @@ class Lumina_report_model extends CI_Model
 			->join('jurnal_umum AS ju', 'ju.id = jd.jurnal_umum_id', 'inner')
 			->join('input_transaksi AS t', 't.id = ju.transaksi_id', 'left');
 
-		if ( ! empty($tahun)) {
+		if (! empty($tahun)) {
 			$this->db->where('YEAR(ju.tanggal)', (int) $tahun, FALSE);
 		}
-		if ( ! empty($bulan)) {
+		if (! empty($bulan)) {
 			$this->db->where('MONTH(ju.tanggal)', (int) $bulan, FALSE);
 		}
 
@@ -761,18 +763,16 @@ class Lumina_report_model extends CI_Model
 	 */
 	private function _sum_jurnal_per_akun($start_date, $end_date, $inclusive_end = TRUE)
 	{
-		$this->db
-			->select('akun_id, COALESCE(SUM(debet), 0) AS total_debet, COALESCE(SUM(kredit), 0) AS total_kredit')
-			->from('v_jurnal_umum')
-			->where('tanggal >=', $start_date);
+		$op_end = $inclusive_end ? '<=' : '<';
+		$sql = "SELECT akun_id, COALESCE(SUM(debet), 0) AS total_debet, COALESCE(SUM(kredit), 0) AS total_kredit
+				FROM " . v_jurnal_umum_sql() . "
+				WHERE tanggal >= ?
+				  AND tanggal " . $op_end . " ?
+				GROUP BY akun_id";
 
-		if ($inclusive_end) {
-			$this->db->where('tanggal <=', $end_date);
-		} else {
-			$this->db->where('tanggal <', $end_date);
-		}
-
-		$rows = $this->db->group_by('akun_id')->get()->result_array();
+		$rows = $this->db
+			->query($sql, array($start_date, $end_date))
+			->result_array();
 
 		$map = array();
 		foreach ($rows as $row) {
