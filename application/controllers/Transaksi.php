@@ -21,24 +21,45 @@ class Transaksi extends Auth_Controller
 		$year_filter = $this->resolve_year_filter('input_transaksi', 'tanggal', $default_year);
 
 		$this->db
-			->select('t.id, t.id_transaksi, t.tanggal, jt.nama_jenis, t.no_bukti, t.keterangan, t.kas_bank, t.nominal_dicatat, p.nama_proyek, kb.nama AS nama_pihak, t.kode_jurnal, t.status')
+			->select('
+				t.id,
+				t.id_transaksi,
+				t.tanggal,
+				jt.nama_jenis,
+				jt.pihak,
+				jt.grup_ref,
+				t.no_bukti,
+				t.keterangan,
+				t.kas_bank,
+				t.nominal_dicatat,
+				p.nama_proyek,
+				kb.nama AS nama_pihak,
+				t.kode_jurnal,
+				t.status,
+				ka_asal.nama_akun AS nama_beban_faktur_asal
+			')
 			->from('input_transaksi AS t')
 			->join('jenis_transaksi AS jt', 'jt.id = t.jenis_transaksi_id', 'left')
 			->join('daftar_proyek AS p', 'p.id = t.proyek_id', 'left')
-			->join('kode_bantu AS kb', 'kb.id = t.kode_bantu_id', 'left');
+			->join('kode_bantu AS kb', 'kb.id = t.kode_bantu_id', 'left')
+			->join('piutang_utang AS pu', 'pu.id = t.ref_faktur_id', 'left')
+			->join('input_transaksi AS t_asal', 't_asal.id = pu.transaksi_sumber_id', 'left')
+			->join('kode_akun AS ka_asal', 'ka_asal.id = t_asal.rincian_akun_id', 'left');
+
 		if ($year_filter['selected'] !== 'all') {
 			$yr = $year_filter['selected'];
 			$this->db->where('t.tanggal >=', $yr . '-01-01');
 			$this->db->where('t.tanggal <=', $yr . '-12-31');
 		}
+
 		$rows = $this->db
 			->order_by('t.tanggal', 'DESC')
 			->order_by('t.id', 'DESC')
 			->get()
 			->result_array();
 
-		// Bangun Ringkasan Jurnal (Debet / Kredit) per transaksi sesuai kolom V pada sheet Input Transaksi Excel
-		$ringkasan_map = array();
+		// Ambil baris detail jurnal (Debet / Kredit) per transaksi
+		$lines_map = array();
 		if (! empty($rows)) {
 			$trx_ids = array_map('intval', array_column($rows, 'id'));
 			$jurnal_lines = $this->db
@@ -55,13 +76,65 @@ class Transaksi extends Auth_Controller
 			foreach ($jurnal_lines as $jl) {
 				$tid = (int) $jl['transaksi_id'];
 				$sisi = ((float) $jl['debet'] > 0.0) ? 'D' : 'K';
-				$ringkasan_map[$tid][] = $jl['nama_akun'] . ' (' . $sisi . ')';
+				$lines_map[$tid][] = array(
+					'nama_akun' => (string) $jl['nama_akun'],
+					'sisi'      => $sisi,
+				);
 			}
 		}
 
 		foreach ($rows as &$r) {
 			$tid = (int) $r['id'];
-			$r['ringkasan_jurnal'] = isset($ringkasan_map[$tid]) ? implode(' / ', $ringkasan_map[$tid]) : '-';
+			$pihak = isset($r['pihak']) ? (string) $r['pihak'] : '-';
+			$grup_ref = isset($r['grup_ref']) ? (string) $r['grup_ref'] : 'NONE';
+			$r['badge_utang_piutang'] = '';
+
+			if ($pihak === 'UTANG') {
+				$r['badge_utang_piutang'] = ($grup_ref === 'FU') ? 'Pelunasan Utang' : 'Utang';
+			} elseif ($pihak === 'PIUTANG') {
+				$r['badge_utang_piutang'] = ($grup_ref === 'FP') ? 'Pelunasan Piutang' : 'Piutang';
+			}
+
+			if (! isset($lines_map[$tid])) {
+				$r['ringkasan_jurnal'] = '-';
+				continue;
+			}
+
+			$trx_lines = $lines_map[$tid];
+
+			// Sesuaikan label Utang berdasarkan Nama Beban pada transaksi Utang / Pelunasan Utang
+			if ($pihak === 'UTANG') {
+				if ($grup_ref === 'NONE') {
+					$nama_beban = '';
+					foreach ($trx_lines as $ln) {
+						if ($ln['sisi'] === 'D') {
+							$nama_beban = $ln['nama_akun'];
+							break;
+						}
+					}
+					$label_utang = $this->_map_nama_utang($nama_beban);
+					foreach ($trx_lines as &$ln) {
+						if ($ln['sisi'] === 'K') {
+							$ln['nama_akun'] = $label_utang;
+						}
+					}
+					unset($ln);
+				} elseif ($grup_ref === 'FU') {
+					$label_utang = $this->_map_nama_utang($r['nama_beban_faktur_asal']);
+					foreach ($trx_lines as &$ln) {
+						if ($ln['sisi'] === 'D') {
+							$ln['nama_akun'] = $label_utang;
+						}
+					}
+					unset($ln);
+				}
+			}
+
+			$formatted = array();
+			foreach ($trx_lines as $ln) {
+				$formatted[] = $ln['nama_akun'] . ' (' . $ln['sisi'] . ')';
+			}
+			$r['ringkasan_jurnal'] = implode(' / ', $formatted);
 		}
 		unset($r);
 
@@ -91,6 +164,30 @@ class Transaksi extends Auth_Controller
 		$this->load->view('partials/breadcrumb', $data);
 		$this->load->view('transaksi/index', $data);
 		$this->load->view('partials/footer', $data);
+	}
+
+	/**
+	 * Memetakan nama akun beban ke klasifikasi nama utang pada tampilan riwayat transaksi.
+	 *
+	 * @param string|null $nama_beban
+	 * @return string
+	 */
+	private function _map_nama_utang($nama_beban)
+	{
+		$lower = strtolower(trim((string) $nama_beban));
+		if ($lower === '') {
+			return 'Utang usaha';
+		}
+		if (strpos($lower, 'gaji') !== FALSE || strpos($lower, 'upah') !== FALSE || strpos($lower, 'honor') !== FALSE) {
+			return 'Utang gaji';
+		}
+		if (strpos($lower, 'pajak') !== FALSE) {
+			return 'Utang pajak';
+		}
+		if (strpos($lower, 'lain') !== FALSE) {
+			return 'Utang lain lain';
+		}
+		return 'Utang usaha';
 	}
 
 	public function tambah()
@@ -135,6 +232,9 @@ class Transaksi extends Auth_Controller
 	/**
 	 * Endpoint AJAX untuk memvalidasi dan menyimpan transaksi baru ke database.
 	 */
+	/**
+	 * Endpoint AJAX untuk memvalidasi dan menyimpan transaksi baru ke database.
+	 */
 	public function simpan()
 	{
 		$this->authorize('input_transaksi', 'tambah');
@@ -149,6 +249,21 @@ class Transaksi extends Auth_Controller
 		$periode = $this->get_active_periode();
 		$payload = $this->input->post(NULL, TRUE);
 		$user_id = $this->session->userdata('user_id');
+
+		$hari_ini = date('Y-m-d');
+		$tanggal = isset($payload['tanggal']) ? trim((string) $payload['tanggal']) : '';
+		if ($tanggal === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || strtotime($tanggal) === FALSE) {
+			return $this->json_response(array(
+				'ok'     => FALSE,
+				'errors' => array('Tanggal transaksi tidak valid.'),
+			), 422);
+		}
+		if ($tanggal > $hari_ini) {
+			return $this->json_response(array(
+				'ok'     => FALSE,
+				'errors' => array('Tanggal transaksi tidak boleh melebihi hari ini (' . date('d/m/Y', strtotime($hari_ini)) . ').'),
+			), 422);
+		}
 
 		$result = $this->Lumina_transaksi_model->simpan_transaksi($payload, $user_id, $periode['tgl_lap']);
 		return $this->json_response($result, $result['ok'] ? 200 : 422);
@@ -212,9 +327,10 @@ class Transaksi extends Auth_Controller
 	{
 		$this->authorize('input_transaksi', 'lihat');
 
+		$hari_ini = date('Y-m-d');
 		$tanggal = trim((string) $this->input->get('tanggal', TRUE));
-		if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
-			$tanggal = date('Y-m-d');
+		if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) || $tanggal > $hari_ini) {
+			$tanggal = $hari_ini;
 		}
 
 		$stats = $this->Lumina_transaksi_model->get_perlengkapan_stats($tanggal);
