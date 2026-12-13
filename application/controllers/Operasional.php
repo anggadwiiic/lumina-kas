@@ -63,9 +63,10 @@ class Operasional extends Auth_Controller
 			->result_array();
 
 		$this->_render_view('operasional/kas_bank_form', array(
-			'title'     => $item ? 'Ubah Rekening Kas / Bank' : 'Tambah Rekening Kas / Bank',
-			'item'      => $item,
-			'akun_list' => $akun_list,
+			'title'             => $item ? 'Ubah Rekening Kas / Bank' : 'Tambah Rekening Kas / Bank',
+			'breadcrumb_parent' => array('label' => 'Kas & Bank', 'url' => 'KasBank'),
+			'item'              => $item,
+			'akun_list'         => $akun_list,
 		));
 	}
 
@@ -223,6 +224,7 @@ class Operasional extends Auth_Controller
 			if ($lewat > 0) $bagian[] = $lewat . ' faktur lewat jatuh tempo';
 			if ($mendekati > 0) $bagian[] = $mendekati . ' faktur mendekati jatuh tempo (<= ' . $hari_peringatan . ' hari)';
 			$extra['notice'] = 'Peringatan Tempo: ' . implode(', ', $bagian) . '. Segera tindak lanjuti pembayaran melalui Input Transaksi.';
+			$extra['notice_variant'] = ($lewat > 0) ? 'danger' : 'warning';
 		}
 
 		$this->render_module(
@@ -291,10 +293,11 @@ class Operasional extends Auth_Controller
 			->result_array();
 
 		$this->_render_view('operasional/perlengkapan_form', array(
-			'title'      => $item ? 'Ubah Perlengkapan: ' . $item->kode : 'Tambah Item Perlengkapan',
-			'item'       => $item,
-			'akun_stok'  => $akun_stok,
-			'akun_beban' => $akun_beban,
+			'title'             => $item ? 'Ubah Perlengkapan: ' . $item->kode : 'Tambah Item Perlengkapan',
+			'breadcrumb_parent' => array('label' => 'Perlengkapan', 'url' => 'Perlengkapan'),
+			'item'              => $item,
+			'akun_stok'         => $akun_stok,
+			'akun_beban'        => $akun_beban,
 		));
 	}
 
@@ -493,11 +496,12 @@ class Operasional extends Auth_Controller
 			->result_array();
 
 		$this->_render_view('operasional/kategori_aset_form', array(
-			'title'          => $item ? 'Ubah Kategori Aset: ' . $item->nama_kategori : 'Tambah Kategori Aset',
-			'item'           => $item,
-			'akun_aset'      => $akun_aset,
-			'akun_akumulasi' => $akun_akumulasi,
-			'akun_beban'     => $akun_beban,
+			'title'             => $item ? 'Ubah Kategori Aset: ' . $item->nama_kategori : 'Tambah Kategori Aset',
+			'breadcrumb_parent' => array('label' => 'Kategori Aset', 'url' => 'KategoriAset'),
+			'item'              => $item,
+			'akun_aset'         => $akun_aset,
+			'akun_akumulasi'    => $akun_akumulasi,
+			'akun_beban'        => $akun_beban,
 		));
 	}
 
@@ -663,9 +667,10 @@ class Operasional extends Auth_Controller
 			->result_array();
 
 		$this->_render_view('operasional/aset_tetap_form', array(
-			'title'         => 'Ubah Aset Tetap: ' . $item->kode_aset,
-			'item'          => $item,
-			'kategori_list' => $kategori_list,
+			'title'             => 'Ubah Aset Tetap: ' . $item->kode_aset,
+			'breadcrumb_parent' => array('label' => 'Daftar Aset Tetap', 'url' => 'AsetTetap'),
+			'item'              => $item,
+			'kategori_list'     => $kategori_list,
 		));
 	}
 
@@ -756,14 +761,14 @@ class Operasional extends Auth_Controller
 			array('key' => 'status_posting', 'label' => 'Posting', 'type' => 'badge'),
 		);
 
-		$notice = 'Penyusutan di-generate otomatis per akhir bulan sampai batas periode aktif (' . date('d/m/Y', strtotime($periode['tgl_lap'])) . ') atau tanggal transaksi terakhir; sisa bulan sesuai umur manfaat akan muncul otomatis saat periode berikutnya aktif.';
+		$notice = 'Penyusutan digenerate otomatis per akhir bulan sampai batas periode aktif (' . date('d/m/Y', strtotime($periode['tgl_lap'])) . ') atau tanggal transaksi terakhir. Sisa bulan sesuai umur manfaat akan muncul otomatis saat periode berikutnya aktif.';
 		if ($newly_posted > 0) {
 			$notice .= ' Baru saja memposting ' . $newly_posted . ' baris penyusutan baru ke Jurnal Umum.';
 		}
 
 		$this->render_module(
 			'Penyusutan Aset Tetap',
-			'Jadwal dan status posting penyusutan bulanan aset tetap (metode garis lurus).',
+			'Jadwal & Status Posting Penyusutan Bulanan Aset Tetap (Metode Garis Lurus)',
 			$columns,
 			$rows,
 			array(

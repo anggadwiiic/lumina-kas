@@ -72,10 +72,11 @@ class Master extends Auth_Controller
 		}
 
 		$this->_render('master/kode_akun_form', array(
-			'title'      => $item ? 'Ubah Kode Akun: ' . $item->kode_akun : 'Tambah Kode Akun',
-			'item'       => $item,
-			'saldo_awal' => $saldo_awal,
-			'tgl_awal'   => $tgl_awal,
+			'title'             => $item ? 'Ubah Kode Akun: ' . $item->kode_akun : 'Tambah Kode Akun',
+			'breadcrumb_parent' => array('label' => 'Kode Akun', 'url' => 'KodeAkun'),
+			'item'              => $item,
+			'saldo_awal'        => $saldo_awal,
+			'tgl_awal'          => $tgl_awal,
 		));
 	}
 
@@ -281,8 +282,9 @@ class Master extends Auth_Controller
 		}
 
 		$this->_render('master/kode_bantu_form', array(
-			'title' => $item ? 'Ubah Pihak: ' . $item->kode_bantu : 'Tambah Pihak (Pelanggan / Pemasok)',
-			'item'  => $item,
+			'title'             => $item ? 'Ubah Pihak: ' . $item->kode_bantu : 'Tambah Pihak (Pelanggan / Pemasok)',
+			'breadcrumb_parent' => array('label' => 'Kode Bantu', 'url' => 'KodeBantu'),
+			'item'              => $item,
 		));
 	}
 

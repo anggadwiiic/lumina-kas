@@ -216,6 +216,7 @@ class Transaksi extends Auth_Controller
 		$data = array(
 			'title'                => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi Baru',
 			'breadcrumb'           => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi',
+			'breadcrumb_parent'    => array('label' => 'Input Transaksi', 'url' => 'Transaksi'),
 			'periode'              => $periode,
 			'meta'                 => $meta,
 			'umur_manfaat_default' => $umur_manfaat_default,

@@ -57,10 +57,11 @@ class Users extends Auth_Controller
 		$roles = $this->db->order_by('id', 'ASC')->get('roles')->result_array();
 
 		$data = array(
-			'title'      => $item ? 'Ubah User: ' . $item->username : 'Tambah User Baru',
-			'breadcrumb' => $item ? 'Ubah User' : 'Tambah User',
-			'item'       => $item,
-			'roles'      => $roles,
+			'title'             => $item ? 'Ubah User: ' . $item->username : 'Tambah User Baru',
+			'breadcrumb'        => $item ? 'Ubah User' : 'Tambah User',
+			'breadcrumb_parent' => array('label' => 'Manajemen User', 'url' => 'Users'),
+			'item'              => $item,
+			'roles'             => $roles,
 		);
 
 		$this->load->view('partials/head', $data);

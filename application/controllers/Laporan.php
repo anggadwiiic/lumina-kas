@@ -222,12 +222,13 @@ class Laporan extends Auth_Controller
 			->result_array();
 
 		$this->_render_view('laporan/anggaran_form', array(
-			'title'       => $item ? 'Ubah Anggaran Bulanan' : 'Tambah Anggaran Bulanan',
-			'pengaturan'  => $pengaturan,
-			'periode'     => $periode,
-			'item'        => $item,
-			'akun_list'   => $akun_list,
-			'proyek_list' => $proyek_list,
+			'title'             => $item ? 'Ubah Anggaran Bulanan' : 'Tambah Anggaran Bulanan',
+			'breadcrumb_parent' => array('label' => 'Anggaran', 'url' => 'Anggaran'),
+			'pengaturan'        => $pengaturan,
+			'periode'           => $periode,
+			'item'              => $item,
+			'akun_list'         => $akun_list,
+			'proyek_list'       => $proyek_list,
 		));
 	}
 

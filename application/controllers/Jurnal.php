@@ -76,7 +76,7 @@ class Jurnal extends Auth_Controller
 		$data = array(
 			'title'        => 'Jurnal Umum',
 			'breadcrumb'   => 'Jurnal Umum',
-			'subtitle'     => 'Catatan seluruh baris jurnal debet dan kredit dari transaksi maupun penyusutan.',
+			'subtitle'     => 'Catatan seluruh baris jurnal debet dan kredit dari transaksi / penyusutan.',
 			'periode'      => $periode,
 			'modul_kode'   => 'jurnal_umum',
 			'year_filter'  => $year_filter,
