@@ -21,7 +21,20 @@ $lumina_menu_groups = array(
   array(
     'label' => 'Operasional',
     'items' => array(
-      array('modul' => 'input_transaksi', 'nama' => 'Input Transaksi', 'link' => 'Transaksi', 'icon' => 'ni-fat-add'),
+      array('modul' => 'input_transaksi', 'nama' => 'Riwayat Transaksi', 'link' => 'Transaksi', 'icon' => 'ni-bullet-list-67'),
+      array(
+        'modul' => 'input_transaksi',
+        'nama' => 'Input Transaksi',
+        'link' => 'Transaksi/tambah',
+        'icon' => 'ni-fat-add',
+        'children' => array(
+          array('nama' => 'Pendapatan & Piutang', 'link' => 'Transaksi/tambah?kategori=pendapatan', 'aksi' => 'tambah', 'key' => 'pendapatan'),
+          array('nama' => 'Biaya & Utang', 'link' => 'Transaksi/tambah?kategori=biaya', 'aksi' => 'tambah', 'key' => 'biaya'),
+          array('nama' => 'Perlengkapan & Aset Tetap', 'link' => 'Transaksi/tambah?kategori=aset', 'aksi' => 'tambah', 'key' => 'aset'),
+          array('nama' => 'Penyesuaian & Transfer Kas', 'link' => 'Transaksi/tambah?kategori=penyesuaian', 'aksi' => 'tambah', 'key' => 'penyesuaian'),
+          array('nama' => 'Modal, Prive & Koreksi', 'link' => 'Transaksi/tambah?kategori=modal', 'aksi' => 'tambah', 'key' => 'modal'),
+        ),
+      ),
       array('modul' => 'jurnal_umum', 'nama' => 'Jurnal Umum', 'link' => 'Jurnal', 'icon' => 'ni-collection'),
       array('modul' => 'kas_bank', 'nama' => 'Kas & Bank', 'link' => 'KasBank', 'icon' => 'ni-money-coins'),
       array('modul' => 'piutang_utang', 'nama' => 'Piutang & Utang', 'link' => 'PiutangUtang', 'icon' => 'ni-credit-card'),
@@ -67,7 +80,11 @@ if ($seg1 === '' || $seg1 === 'home') {
   $active_link = 'kodeakun';
 } elseif ($seg1 === 'master' && strpos($seg2, 'kode_bantu') === 0) {
   $active_link = 'kodebantu';
+} elseif ($seg1 === 'transaksi' && $seg2 !== '' && $seg2 !== 'index') {
+  $active_link = 'transaksi/' . $seg2;
 }
+$trx_kat = trim((string) $this->input->get('kategori'));
+$is_trx_route = ($seg1 === 'transaksi');
 ?>
 <aside class="lumina-sidebar" id="sidenav-main" aria-label="Menu Samping">
   <div class="lumina-sidebar-header">
@@ -100,16 +117,70 @@ if ($seg1 === '' || $seg1 === 'home') {
         <div class="lumina-sidebar-heading"><?= html_escape($group['label']) ?></div>
         <ul class="lumina-sidebar-list">
           <?php foreach ($visible_items as $item): ?>
-            <?php $is_active = ($active_link === strtolower($item['link'])); ?>
-            <li class="lumina-sidebar-item">
-              <a class="lumina-sidebar-link <?= $is_active ? 'active' : '' ?>"
-                href="<?= site_url($item['link']) ?>"
-                data-lumina-tip="<?= html_escape($item['nama']) ?>"
-                aria-current="<?= $is_active ? 'page' : 'false' ?>">
-                <i class="ni <?= $item['icon'] ?>" aria-hidden="true"></i>
-                <span class="lumina-sidebar-text"><?= html_escape($item['nama']) ?></span>
-              </a>
-            </li>
+            <?php if (! empty($item['children'])): ?>
+              <?php
+                $visible_children = array();
+                foreach ($item['children'] as $child) {
+                  $req_aksi = isset($child['aksi']) ? $child['aksi'] : 'lihat';
+                  if (rbac_can($item['modul'], $req_aksi)) {
+                    $visible_children[] = $child;
+                  }
+                }
+                if (empty($visible_children)) {
+                  continue;
+                }
+                $acc_open = ($is_trx_route && $seg2 === 'tambah');
+                $acc_id = 'lumina-submenu-' . preg_replace('/[^a-z0-9_-]/i', '', $item['modul']);
+              ?>
+              <li class="lumina-sidebar-item">
+                <button type="button"
+                  class="lumina-sidebar-link lumina-sidebar-acc-btn <?= $acc_open ? 'is-parent-active' : '' ?>"
+                  data-toggle="collapse"
+                  data-target="#<?= html_escape($acc_id) ?>"
+                  data-lumina-tip="<?= html_escape($item['nama']) ?>"
+                  aria-expanded="<?= $acc_open ? 'true' : 'false' ?>"
+                  aria-controls="<?= html_escape($acc_id) ?>">
+                  <i class="ni <?= $item['icon'] ?>" aria-hidden="true"></i>
+                  <span class="lumina-sidebar-text"><?= html_escape($item['nama']) ?></span>
+                  <i class="fas fa-chevron-right lumina-sidebar-acc-chevron" aria-hidden="true"></i>
+                </button>
+                <div id="<?= html_escape($acc_id) ?>" class="collapse lumina-sidebar-submenu <?= $acc_open ? 'show' : '' ?>">
+                  <ul class="lumina-sidebar-sublist">
+                    <?php foreach ($visible_children as $child): ?>
+                      <?php
+                        $c_key = isset($child['key']) ? $child['key'] : '';
+                        $c_active = false;
+                        if ($is_trx_route) {
+                          if ($c_key === 'riwayat' && ($seg2 === '' || $seg2 === 'index')) {
+                            $c_active = true;
+                          } elseif ($seg2 === 'tambah' && $trx_kat === $c_key) {
+                            $c_active = true;
+                          }
+                        }
+                      ?>
+                      <li class="lumina-sidebar-subitem">
+                        <a class="lumina-sidebar-sublink <?= $c_active ? 'active' : '' ?>"
+                          href="<?= site_url($child['link']) ?>"
+                          aria-current="<?= $c_active ? 'page' : 'false' ?>">
+                          <span><?= html_escape($child['nama']) ?></span>
+                        </a>
+                      </li>
+                    <?php endforeach; ?>
+                  </ul>
+                </div>
+              </li>
+            <?php else: ?>
+              <?php $is_active = ($active_link === strtolower($item['link'])); ?>
+              <li class="lumina-sidebar-item">
+                <a class="lumina-sidebar-link <?= $is_active ? 'active' : '' ?>"
+                  href="<?= site_url($item['link']) ?>"
+                  data-lumina-tip="<?= html_escape($item['nama']) ?>"
+                  aria-current="<?= $is_active ? 'page' : 'false' ?>">
+                  <i class="ni <?= $item['icon'] ?>" aria-hidden="true"></i>
+                  <span class="lumina-sidebar-text"><?= html_escape($item['nama']) ?></span>
+                </a>
+              </li>
+            <?php endif; ?>
           <?php endforeach; ?>
         </ul>
       </div>

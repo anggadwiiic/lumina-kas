@@ -198,7 +198,7 @@ class Auth_Controller extends MY_Controller
 		}
 
 		$raw = trim((string) $this->input->get('tahun', TRUE));
-		if ($raw === 'all') {
+		if ($raw === 'all' || $raw === '') {
 			$selected = 'all';
 		} elseif ($raw !== '' && in_array($raw, $years, TRUE)) {   
 			$selected = $raw;

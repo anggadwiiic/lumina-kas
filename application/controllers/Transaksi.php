@@ -213,14 +213,31 @@ class Transaksi extends Auth_Controller
 				->row();
 		}
 
+		$kategori_map = array(
+			'pendapatan'  => 'Pendapatan & Piutang',
+			'biaya'       => 'Biaya & Utang',
+			'aset'        => 'Perlengkapan & Aset Tetap',
+			'penyesuaian' => 'Penyesuaian & Transfer Kas',
+			'modal'       => 'Modal, Prive & Koreksi',
+		);
+		$kat_param = trim((string) $this->input->get('kategori', TRUE));
+		$kategori_aktif = (empty($batal_trx) && isset($kategori_map[$kat_param])) ? $kat_param : '';
+		$kategori_label = $kategori_aktif !== '' ? $kategori_map[$kategori_aktif] : '';
+
+		$page_title = $batal_trx
+			? 'Pembatalan Transaksi'
+			: ($kategori_label !== '' ? $kategori_label : 'Tambah Transaksi Baru');
+
 		$data = array(
-			'title'                => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi Baru',
-			'breadcrumb'           => $batal_trx ? 'Pembatalan Transaksi' : 'Tambah Transaksi',
+			'title'                => $page_title,
+			'breadcrumb'           => $batal_trx ? 'Pembatalan Transaksi' : ($kategori_label !== '' ? $kategori_label : 'Tambah Transaksi'),
 			'breadcrumb_parent'    => array('label' => 'Input Transaksi', 'url' => 'Transaksi'),
 			'periode'              => $periode,
 			'meta'                 => $meta,
 			'umur_manfaat_default' => $umur_manfaat_default,
 			'batal_trx'            => $batal_trx,
+			'kategori_aktif'       => $kategori_aktif,
+			'kategori_label'       => $kategori_label,
 		);
 
 		$this->load->view('partials/head', $data);

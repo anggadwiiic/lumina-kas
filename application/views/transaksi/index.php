@@ -14,11 +14,6 @@
                 <h1 class="text-sm mb-0" style="color: #475569;">Riwayat Transaksi</h1>
               </div>
               <div class="d-flex flex-wrap align-items-center no-print" style="gap: 0.5rem;">
-                <?php if (rbac_can('input_transaksi', 'tambah')): ?>
-                  <a href="<?= site_url('Transaksi/tambah') ?>" class="btn btn-sm btn-primary">
-                    <i class="fas fa-plus mr-1" aria-hidden="true"></i>Tambah Transaksi
-                  </a>
-                <?php endif; ?>
                 <?php if (rbac_can('input_transaksi', 'print')): ?>
                   <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.print()">
                     <i class="ni ni-single-copy-04 mr-1" aria-hidden="true"></i>Cetak
@@ -93,7 +88,7 @@
               <?php $this->load->view('partials/year_chips', array('year_filter' => $year_filter, 'base_url' => site_url('Transaksi'))); ?>
               <?php if (empty($month_groups)): ?>
                 <div class="text-center py-4" style="color: #475569;">
-                  <p class="mb-0">Belum ada transaksi yang dicatat. Klik Tambah Transaksi untuk mencatat transaksi pertama.</p>
+                  <p class="mb-0">Belum ada transaksi yang dicatat. Pilih kategori pada menu Input Transaksi untuk mencatat transaksi baru.</p>
                 </div>
               <?php else: ?>
                 <div class="lumina-month-accordion" id="trx-month-accordion">

@@ -6,11 +6,8 @@
 	<div class="row">
 		<div class="col-12">
 			<div class="card mb-4">
-				<div class="card-header bg-white pb-3 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
-					<h2 class="h3 mb-0" style="color: #0f172a;">Ubah Aset Tetap: <?= html_escape($item->kode_aset) ?></h2>
-					<a href="<?= site_url('AsetTetap') ?>" class="btn btn-sm btn-outline-secondary">
-						<i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Kembali ke Daftar Aset
-					</a>
+				<div class="card-header bg-white">
+					<p class="lumina-form-subtitle">Rincian perolehan aset dan parameter penyusutan</p>
 				</div>
 				<div class="card-body">
 					<form action="<?= site_url('Operasional/simpan_aset_tetap') ?>" method="POST">
@@ -19,31 +16,25 @@
 
 						<h6 class="heading-small text-muted mb-3">1. Data Utama Aset Tetap</h6>
 						<div class="form-row">
-							<div class="col-lg-3 col-md-6">
-								<div class="form-group mb-3">
-									<label class="form-control-label text-xs" for="aset-kode">Kode Aset</label>
-									<input type="text" id="aset-kode" class="form-control bg-light" value="<?= html_escape($item->kode_aset) ?>" readonly>
-								</div>
+							<div class="col-12 col-sm-6 col-lg-3 mb-3">
+								<label class="form-control-label text-xs" for="aset-kode">Kode Aset</label>
+								<input type="text" id="aset-kode" class="form-control bg-light" value="<?= html_escape($item->kode_aset) ?>" readonly>
 							</div>
 
-							<div class="col-lg-5 col-md-6">
-								<div class="form-group mb-3">
-									<label class="form-control-label text-xs" for="aset-nama">Nama Aset <span class="text-danger">*</span></label>
-									<input type="text" name="nama_aset" id="aset-nama" class="form-control" maxlength="255" value="<?= html_escape($item->nama_aset) ?>" required>
-								</div>
+							<div class="col-12 col-sm-6 col-lg-5 mb-3">
+								<label class="form-control-label text-xs" for="aset-nama">Nama Aset <span class="text-danger" aria-hidden="true">*</span></label>
+								<input type="text" name="nama_aset" id="aset-nama" class="form-control" maxlength="255" value="<?= html_escape($item->nama_aset) ?>" required>
 							</div>
 
-							<div class="col-lg-4 col-md-12">
-								<div class="form-group mb-3">
-									<label class="form-control-label text-xs" for="aset-kategori">Kategori Aset <span class="text-danger">*</span></label>
-									<select name="kategori_aset_id" id="aset-kategori" class="form-control" data-searchable="true" required>
-										<?php foreach ($kategori_list as $kat): ?>
-											<option value="<?= (int) $kat['id'] ?>" <?= (int) $kat['id'] === (int) $item->kategori_aset_id ? 'selected' : '' ?>>
-												<?= html_escape($kat['nama_kategori']) ?>
-											</option>
-										<?php endforeach; ?>
-									</select>
-								</div>
+							<div class="col-12 col-lg-4 mb-3">
+								<label class="form-control-label text-xs" for="aset-kategori">Kategori Aset <span class="text-danger" aria-hidden="true">*</span></label>
+								<select name="kategori_aset_id" id="aset-kategori" class="form-control" data-searchable="true" required>
+									<?php foreach ($kategori_list as $kat): ?>
+										<option value="<?= (int) $kat['id'] ?>" <?= (int) $kat['id'] === (int) $item->kategori_aset_id ? 'selected' : '' ?>>
+											<?= html_escape($kat['nama_kategori']) ?>
+										</option>
+									<?php endforeach; ?>
+								</select>
 							</div>
 						</div>
 
@@ -51,45 +42,35 @@
 
 						<h6 class="heading-small text-muted mb-3">2. Perolehan &amp; Informasi Penyusutan</h6>
 						<div class="form-row">
-							<div class="col-lg-4 col-md-6">
-								<div class="form-group mb-3">
-									<label class="form-control-label text-xs" for="aset-tgl">Tanggal Perolehan <span class="text-danger">*</span></label>
-									<input type="date" name="tgl_perolehan" id="aset-tgl" class="form-control" value="<?= html_escape($item->tgl_perolehan) ?>" required>
-									<small class="form-text text-muted mt-1">Sumber pencatatan: <?= html_escape($item->sumber) ?></small>
-								</div>
+							<div class="col-12 col-sm-6 col-lg-4 mb-3">
+								<label class="form-control-label text-xs" for="aset-tgl">Tanggal Perolehan <span class="text-danger" aria-hidden="true">*</span></label>
+								<input type="date" name="tgl_perolehan" id="aset-tgl" class="form-control" value="<?= html_escape($item->tgl_perolehan) ?>" required>
+								<small class="form-text text-muted mt-1">Sumber pencatatan: <?= html_escape($item->sumber) ?></small>
 							</div>
 
-							<div class="col-lg-4 col-md-6">
-								<div class="form-group mb-3">
-									<label class="form-control-label text-xs" for="aset-harga">Harga Perolehan (Rp) <span class="text-danger">*</span></label>
-									<input type="text" inputmode="numeric" name="harga_perolehan" id="aset-harga"
-										class="form-control text-right font-weight-bold lumina-rupiah"
-										value="<?= number_format((float) $item->harga_perolehan, 0, '', '') ?>" required>
-								</div>
+							<div class="col-12 col-sm-6 col-lg-4 mb-3">
+								<label class="form-control-label text-xs" for="aset-harga">Harga Perolehan (Rp) <span class="text-danger" aria-hidden="true">*</span></label>
+								<input type="text" inputmode="numeric" name="harga_perolehan" id="aset-harga"
+									class="form-control text-right font-weight-bold lumina-rupiah"
+									value="<?= number_format((float) $item->harga_perolehan, 0, '', '') ?>" required>
 							</div>
 
-							<div class="col-lg-4 col-md-12">
-								<div class="form-group mb-3">
-									<label class="form-control-label text-xs" for="aset-susut-preview">Estimasi Penyusutan / Bulan</label>
-									<input type="text" id="aset-susut-preview"
-										class="form-control text-right font-weight-bold text-primary bg-light"
-										data-umur="<?= (int) $item->umur_tahun ?>"
-										data-residu="<?= (float) $item->nilai_residu ?>"
-										value="Rp <?= number_format((float) $item->susut_per_bulan, 0, ',', '.') ?>/bln" readonly>
-									<small id="aset-susut-note" class="form-text text-muted mt-1">
-										Umur: <?= (int) $item->umur_tahun ?> thn | Residu: Rp <?= number_format((float) $item->nilai_residu, 0, ',', '.') ?>
-									</small>
-								</div>
+							<div class="col-12 col-lg-4 mb-3">
+								<label class="form-control-label text-xs" for="aset-susut-preview">Estimasi Penyusutan / Bulan</label>
+								<input type="text" id="aset-susut-preview"
+									class="form-control text-right font-weight-bold text-primary bg-light"
+									data-umur="<?= (int) $item->umur_tahun ?>"
+									data-residu="<?= (float) $item->nilai_residu ?>"
+									value="Rp <?= number_format((float) $item->susut_per_bulan, 0, ',', '.') ?>/bln" readonly>
+								<small id="aset-susut-note" class="form-text text-muted mt-1">
+									Umur: <?= (int) $item->umur_tahun ?> thn | Residu: Rp <?= number_format((float) $item->nilai_residu, 0, ',', '.') ?>
+								</small>
 							</div>
 						</div>
 
-						<hr class="my-4">
-
-						<div class="d-flex flex-wrap align-items-center" style="gap: 0.5rem;">
-							<button type="submit" class="btn btn-primary btn-sm">
-								<i class="fas fa-save mr-1" aria-hidden="true"></i>Simpan Perubahan
-							</button>
-							<a href="<?= site_url('AsetTetap') ?>" class="btn btn-outline-secondary btn-sm">Batal</a>
+						<div class="lumina-form-actions">
+							<a href="<?= site_url('AsetTetap') ?>" class="btn btn-outline-secondary">Batal</a>
+							<button type="submit" class="btn btn-primary">Simpan Aset</button>
 						</div>
 					</form>
 				</div>

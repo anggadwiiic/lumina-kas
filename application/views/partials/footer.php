@@ -129,6 +129,26 @@
             });
           }
 
+          document.querySelectorAll('.lumina-sidebar-acc-btn').forEach(function(accBtn) {
+            accBtn.addEventListener('click', function(e) {
+              if (isDesktop() && body.classList.contains('lumina-sidebar-collapsed')) {
+                e.preventDefault();
+                e.stopPropagation();
+                body.classList.remove('lumina-sidebar-collapsed');
+                localStorage.setItem(storageKey, 'open');
+                if (desktopToggleBtn) {
+                  desktopToggleBtn.setAttribute('aria-expanded', 'true');
+                }
+                syncSidebarTooltips();
+                var targetSel = accBtn.getAttribute('data-target');
+                var targetEl = targetSel ? document.querySelector(targetSel) : null;
+                if (targetEl && typeof window.jQuery !== 'undefined' && window.jQuery.fn.collapse) {
+                  window.jQuery(targetEl).collapse('show');
+                }
+              }
+            });
+          });
+
           if (toggleBtn) {
             toggleBtn.addEventListener('click', function() {
               if (body.classList.contains('lumina-sidebar-mobile-open')) {

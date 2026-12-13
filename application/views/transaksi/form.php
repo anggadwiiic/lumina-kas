@@ -26,6 +26,19 @@ foreach ($meta['jenis_transaksi'] as $jt) {
 $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->umur_manfaat_default > 0)
   ? (int) $meta['pengaturan']->umur_manfaat_default : 4;
 
+$kategori_grup_map = array(
+  'pendapatan'  => 'Pendapatan & Piutang',
+  'biaya'       => 'Biaya & Utang',
+  'aset'        => 'Perlengkapan & Aset Tetap',
+  'penyesuaian' => 'Penyesuaian & Transfer Kas',
+  'modal'       => 'Modal, Prive & Koreksi',
+);
+$kat_aktif = isset($kategori_aktif) ? (string) $kategori_aktif : '';
+$grup_terfilter = (isset($kategori_grup_map[$kat_aktif]) && ! $batal_trx) ? $kategori_grup_map[$kat_aktif] : '';
+$grup_tampil = $grup_terfilter !== ''
+  ? array($grup_terfilter => isset($grup_jenis[$grup_terfilter]) ? $grup_jenis[$grup_terfilter] : array())
+  : $grup_jenis;
+
 $hari_ini = date('Y-m-d');
 $default_tgl_trx = $hari_ini;
 ?>
@@ -33,10 +46,10 @@ $default_tgl_trx = $hari_ini;
   <div class="row">
     <div class="col-12">
       <div class="card mb-4">
-        <div class="card-header bg-white pb-3 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
-          <h2 class="h3 mb-0" style="color: #0f172a;">
-            <?= $batal_trx ? 'Pembatalan Transaksi: ' . html_escape($batal_trx->id_transaksi) : 'Tambah Transaksi Baru' ?>
-          </h2>
+        <div class="card-header bg-white pb-2 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
+          <p class="lumina-form-subtitle">
+            <?= $batal_trx ? 'Pembatalan Transaksi: ' . html_escape($batal_trx->id_transaksi) : ($grup_terfilter !== '' ? 'Input transaksi ' . html_escape($grup_terfilter) : 'Catat transaksi baru ke jurnal') ?>
+          </p>
           <a href="<?= site_url('Transaksi') ?>" class="btn btn-sm btn-outline-secondary">
             <i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Kembali ke Riwayat
           </a>
@@ -55,11 +68,11 @@ $default_tgl_trx = $hari_ini;
                   <label class="form-control-label text-xs" for="trx-jenis">Jenis Transaksi</label>
                   <select name="jenis_transaksi_id" id="trx-jenis" class="form-control" data-searchable="true" data-placeholder="Ketik atau pilih jenis transaksi..." required>
                     <option value="">Ketik atau pilih jenis transaksi...</option>
-                    <?php foreach ($grup_jenis as $nama_grup => $items): ?>
+                    <?php foreach ($grup_tampil as $nama_grup => $items): ?>
                       <?php if (! empty($items)): ?>
                         <optgroup label="<?= html_escape($nama_grup) ?>">
                           <?php foreach ($items as $jt): ?>
-                            <option value="<?= (int) $jt['id'] ?>"><?= (int) $jt['urutan'] ?>. <?= html_escape($jt['nama_jenis']) ?></option>
+                            <option value="<?= (int) $jt['id'] ?>"><?= html_escape($jt['nama_jenis']) ?></option>
                           <?php endforeach; ?>
                         </optgroup>
                       <?php endif; ?>
@@ -641,13 +654,30 @@ $default_tgl_trx = $hari_ini;
         });
     });
 
+    var activeKategori = '<?= html_escape($kat_aktif) ?>';
+
+    function selectFirstKategoriOption() {
+      if (!activeKategori || !jenisEl) return;
+      for (var i = 0; i < jenisEl.options.length; i++) {
+        if (jenisEl.options[i].value !== '') {
+          jenisEl.value = jenisEl.options[i].value;
+          break;
+        }
+      }
+      if (window.LuminaSelect) window.LuminaSelect.refresh(jenisEl);
+    }
+
     var resetTrxBtn = document.getElementById('btn-reset-trx');
     if (resetTrxBtn) {
       resetTrxBtn.addEventListener('click', function() {
         formEl.reset();
         jenisEl.value = '';
-        if (window.LuminaSelect) {
+        if (activeKategori) {
+          selectFirstKategoriOption();
+        } else if (window.LuminaSelect) {
           window.LuminaSelect.refresh(jenisEl);
+        }
+        if (window.LuminaSelect) {
           window.LuminaSelect.refresh(kasBankEl);
         }
         window.LuminaRupiah.setValue(nominalEl, '');
@@ -668,6 +698,9 @@ $default_tgl_trx = $hari_ini;
       document.getElementById('trx-keterangan').value = 'Pembatalan ' + batalTrx.kode;
       alertEl.className = 'alert alert-warning mb-3';
       alertEl.textContent = 'Mode pembatalan siap untuk transaksi ' + batalTrx.kode + '. Periksa kembali lalu klik Simpan Transaksi.';
+    } else if (activeKategori) {
+      selectFirstKategoriOption();
+      applyRuleUI();
     }
 
     function kirimTransaksi(paksaGanda) {

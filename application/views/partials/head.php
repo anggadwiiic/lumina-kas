@@ -229,6 +229,99 @@
       color: #ffffff !important;
     }
 
+    .lumina-sidebar-acc-btn {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .lumina-sidebar-acc-btn:focus {
+      outline: none;
+      box-shadow: none;
+    }
+
+    .lumina-sidebar-acc-btn:focus-visible {
+      outline: 2px solid #324cdd;
+      outline-offset: 2px;
+    }
+
+    .lumina-sidebar-acc-btn.is-parent-active {
+      background-color: #324cdd;
+      color: #ffffff !important;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(50, 76, 221, 0.22);
+    }
+
+    .lumina-sidebar-acc-btn.is-parent-active:hover,
+    .lumina-sidebar-acc-btn.is-parent-active:focus-visible {
+      background-color: #283db8;
+      color: #ffffff !important;
+    }
+
+    .lumina-sidebar-acc-btn.is-parent-active i,
+    .lumina-sidebar-acc-btn.is-parent-active:hover i,
+    .lumina-sidebar-acc-btn.is-parent-active .lumina-sidebar-acc-chevron {
+      color: #ffffff !important;
+    }
+
+    .lumina-sidebar-acc-chevron {
+      margin-left: auto;
+      width: auto !important;
+      min-width: 0 !important;
+      font-size: 0.72rem !important;
+      color: #64748b !important;
+      transition: transform 0.2s ease, opacity 0.15s ease;
+    }
+
+    .lumina-sidebar-acc-btn[aria-expanded="true"] .lumina-sidebar-acc-chevron {
+      transform: rotate(90deg);
+    }
+
+    .lumina-sidebar-sublist {
+      list-style: none;
+      margin: 4px 0 6px 21px;
+      padding: 0 0 0 10px;
+      border-left: 1px solid #e2e8f0;
+    }
+
+    .lumina-sidebar-subitem + .lumina-sidebar-subitem {
+      margin-top: 2px;
+    }
+
+    .lumina-sidebar-sublink {
+      display: flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.815rem;
+      font-weight: 500;
+      line-height: 1.3;
+      color: #475569;
+      text-decoration: none !important;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .lumina-sidebar-sublink:hover,
+    .lumina-sidebar-sublink:focus-visible {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .lumina-sidebar-sublink.active {
+      background-color: #eef2ff;
+      color: #324cdd !important;
+      font-weight: 700;
+      box-shadow: inset 2px 0 0 #324cdd;
+    }
+
+    @media (max-width: 767.98px) {
+      .lumina-sidebar-sublink {
+        min-height: 44px;
+      }
+    }
+
     .lumina-sidebar-text {
       display: inline-block;
       white-space: nowrap;
@@ -366,6 +459,25 @@
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.1s ease 0s;
+      }
+
+      body.lumina-sidebar-collapsed .lumina-sidebar-acc-chevron {
+        opacity: 0;
+        width: 0 !important;
+        overflow: hidden;
+      }
+
+      body.lumina-sidebar-collapsed .lumina-sidebar-submenu {
+        display: none !important;
+      }
+
+      body.lumina-sidebar-collapsed .lumina-sidebar-acc-btn.is-parent-active {
+        background-color: #324cdd;
+        color: #ffffff !important;
+      }
+
+      body.lumina-sidebar-collapsed .lumina-sidebar-acc-btn.is-parent-active i {
+        color: #ffffff !important;
       }
 
       /* Sembunyikan bilah scrollbar visual saat mode ringkas agar pill 44x42px tidak terjepit */
@@ -528,14 +640,69 @@
       color: #e2e8f0;
     }
 
+    .btn-primary {
+      background-color: #324cdd;
+      border-color: #324cdd;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus {
+      background-color: #263cb8;
+      border-color: #263cb8;
+      color: #ffffff;
+    }
+
     .form-control {
       color: #1e293b;
       border-color: #cbd5e1;
     }
 
+    .card-body form .form-control:not(textarea) {
+      height: 36px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #1e293b;
+      border-color: #cbd5e1;
+      box-shadow: none;
+    }
+
+    .card-body form .form-control:focus {
+      border-color: #324cdd;
+      box-shadow: 0 0 0 3px rgba(50, 76, 221, 0.12);
+      outline: none;
+    }
+
+    .card-body form .input-group > .input-group-append > .btn {
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-top-right-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+
     .form-control-label {
       color: #334155;
       font-weight: 600;
+    }
+
+    .lumina-form-subtitle {
+      font-size: 0.925rem;
+      font-weight: 400;
+      color: #475569;
+      margin: 0;
+    }
+
+    .lumina-form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 1rem;
+      margin-top: 0.5rem;
     }
 
     /* Dropdown single-box modern (LuminaSelect) tanpa kotak search ganda */
@@ -1182,8 +1349,33 @@
 
       .nav-link,
       .form-control,
+      .card-body form .form-control:not(textarea),
+      .card-body form .input-group > .input-group-append > .btn,
       .lumina-select-input {
         min-height: 44px;
+        height: auto;
+      }
+
+      .card-body {
+        padding: 1rem;
+      }
+
+      .card-body form label input[type="checkbox"],
+      .card-body form .custom-control-label {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+      }
+
+      .lumina-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+
+      .lumina-form-actions .btn {
+        width: 100%;
       }
 
       .lumina-table-search-box {
@@ -1337,6 +1529,11 @@
 
     .lumina-month-btn:hover {
       background-color: #eef2ff;
+    }
+
+    .lumina-month-btn:focus {
+      outline: none;
+      box-shadow: none;
     }
 
     .lumina-month-btn:focus-visible {
