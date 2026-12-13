@@ -6,13 +6,31 @@
       <?php endif; ?>
 
       <style>
+        .lumina-ka-table {
+          width: 100%;
+          min-width: 0 !important;
+          table-layout: auto;
+        }
+
         .lumina-ka-table th,
         .lumina-ka-table td {
-          padding: 0.55rem 0.65rem;
+          padding: 0.45rem 0.4rem;
           vertical-align: middle;
         }
 
-        .lumina-ka-table thead.thead-light th {
+        .lumina-ka-table th:first-child,
+        .lumina-ka-table td:first-child {
+          padding-left: 0.65rem;
+        }
+
+        .lumina-ka-table th:last-child,
+        .lumina-ka-table td:last-child {
+          padding-right: 0.65rem;
+          white-space: nowrap;
+        }
+
+        .lumina-ka-table thead.thead-light th,
+        .lumina-ka-table thead.thead-light th:first-child {
           background-color: #f8fafc !important;
           color: #475569;
           font-size: 0.72rem;
@@ -34,12 +52,16 @@
         .lumina-ka-nama {
           font-weight: 600;
           color: #1e293b;
+          white-space: normal;
+          word-break: break-word;
+          min-width: 0;
         }
 
         .lumina-ka-meta {
           font-weight: 400;
           font-size: 13px;
           color: #475569;
+          white-space: normal;
         }
 
         .lumina-ka-saldo {

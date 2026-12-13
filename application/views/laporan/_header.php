@@ -1,10 +1,9 @@
 <div class="card-header bg-white pb-3">
   <div class="row align-items-center">
     <div class="col-md-7">
-      <div class="text-xs text-uppercase font-weight-bold" style="color: #475569;">
+      <div class="text-xs text-uppercase font-weight-bold mb-1" style="color: #475569;">
         <?= html_escape($pengaturan ? $pengaturan->nama_perusahaan : 'LUMINA') ?>
       </div>
-      <h2 class="h3 mb-1" style="color: #0f172a;"><?= html_escape($title) ?></h2>
       <?php if ( ! empty($subtitle)): ?>
         <p class="text-sm mb-0" style="color: #475569;"><?= html_escape($subtitle) ?></p>
       <?php endif; ?>

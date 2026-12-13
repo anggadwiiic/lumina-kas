@@ -8,7 +8,6 @@
 	<div class="card mb-4">
 		<div class="card-header bg-white pb-2 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
 			<div>
-				<h2 class="h4 mb-1" style="color: #0f172a;">Daftar Kategori Aset Tetap</h2>
 				<p class="text-sm mb-0" style="color: #475569;">Pengaturan pemetaan akun aset tetap, akumulasi penyusutan, dan beban penyusutan untuk pembelian aset baru.</p>
 			</div>
 			<div class="d-flex flex-wrap align-items-center no-print" style="gap: 0.5rem;">

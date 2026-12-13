@@ -8,7 +8,7 @@
       <div class="card mb-4">
         <div class="card-header bg-white pb-2 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
           <div>
-            <h2 class="h4 mb-0" style="color: #0f172a;">Daftar Pelanggan &amp; Pemasok (Kode Bantu)</h2>
+            <p class="text-sm mb-0" style="color: #475569;">Daftar Pelanggan dan Pemasok</p>
           </div>
           <div class="d-flex flex-wrap align-items-center no-print" style="gap: 0.5rem;">
             <?php if (rbac_can('kode_bantu', 'tambah')): ?>

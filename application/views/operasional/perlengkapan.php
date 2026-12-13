@@ -8,7 +8,6 @@
       <div class="card mb-4">
         <div class="card-header bg-white pb-2 d-flex flex-wrap align-items-center justify-content-between" style="gap: 0.5rem;">
           <div>
-            <h2 class="h4 mb-1" style="color: #0f172a;">Daftar &amp; Stok Berjalan Perlengkapan</h2>
             <p class="text-sm mb-0" style="color: #475569;">Harga rata-rata dihitung otomatis dari saldo awal ditambah seluruh pembelian hingga <?= date('d/m/Y', strtotime($periode['tgl_lap'])) ?>.</p>
           </div>
           <div class="d-flex flex-wrap align-items-center no-print" style="gap: 0.5rem;">

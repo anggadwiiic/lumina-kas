@@ -11,7 +11,6 @@
 				<div class="card-header bg-white pb-2">
 					<div class="row align-items-center">
 						<div class="col-md-7">
-							<h2 class="h4 mb-1" style="color: #0f172a;">Daftar Aset Tetap</h2>
 							<p class="text-sm mb-0" style="color: #475569;">Inventaris aset tetap usaha beserta nilai perolehan, nilai residu, dan penyusutan per bulan.</p>
 						</div>
 						<div class="col-md-5 text-md-right mt-2 mt-md-0 d-flex flex-wrap align-items-center justify-content-md-end no-print" style="gap: 0.5rem;">

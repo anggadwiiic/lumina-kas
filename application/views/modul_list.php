@@ -5,7 +5,6 @@
             <div class="card-header bg-white pb-2">
               <div class="row align-items-center">
                 <div class="col-md-7">
-                  <h2 class="h4 mb-1" style="color: #0f172a;"><?= html_escape($title) ?></h2>
                   <p class="text-sm mb-0" style="color: #475569;"><?= html_escape($subtitle) ?></p>
                 </div>
                 <div class="col-md-5 text-md-right mt-2 mt-md-0 d-flex flex-wrap align-items-center justify-content-md-end" style="gap: 0.5rem;">
@@ -24,8 +23,14 @@
             </div>
             <div class="card-body pt-2">
               <?php if (! empty($notice)): ?>
-                <div class="alert alert-info mb-3" role="alert">
-                  <?= html_escape($notice) ?>
+                <?php
+                  $nv = isset($notice_variant) ? $notice_variant : 'info';
+                  $alert_cls = 'alert-' . $nv;
+                  $alert_icon = ($nv === 'danger' || $nv === 'warning') ? 'fas fa-exclamation-triangle' : 'fas fa-info-circle';
+                ?>
+                <div class="alert <?= html_escape($alert_cls) ?> mb-3 d-flex align-items-center" role="alert" style="gap: 0.6rem;">
+                  <i class="<?= $alert_icon ?>" aria-hidden="true"></i>
+                  <span><?= html_escape($notice) ?></span>
                 </div>
               <?php endif; ?>
 
