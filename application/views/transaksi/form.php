@@ -27,9 +27,7 @@ $default_umur_aset = (isset($meta['pengaturan']) && (int) $meta['pengaturan']->u
   ? (int) $meta['pengaturan']->umur_manfaat_default : 4;
 
 $hari_ini = date('Y-m-d');
-$default_tgl_trx = (! empty($periode['tgl_lap']) && $periode['tgl_lap'] <= $hari_ini)
-  ? $periode['tgl_lap']
-  : $hari_ini;
+$default_tgl_trx = $hari_ini;
 ?>
 <div class="container-fluid mt--6">
   <div class="row">
